@@ -15,7 +15,7 @@ import { PrismaClient } from '@/generated/prisma/client'
  * mismo comportamiento y sin el aviso en la consola.
  */
 export function strictSsl(url: string | undefined) {
-  return url?.replace(/sslmode=(prefer|require|verify-ca)/, 'sslmode=verify-full')
+  return url?.replace(/sslmode=(prefer|require|verify-ca)\b/, 'sslmode=verify-full')
 }
 
 function createClient() {

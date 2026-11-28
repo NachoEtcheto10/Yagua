@@ -2,7 +2,7 @@ import { ArrowLeft, MessageCircle } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { OrderNotes, OrderStatusControl } from '@/features/admin/components/OrderStatusControl'
+import { OrderNotes, OrderStatusControl, OrderTrackingForm } from '@/features/admin/components/OrderStatusControl'
 import { Card, dateTime, PageHeader, PAYMENT_LABEL, SHIPPING_LABEL, StatusBadge } from '@/features/admin/components/ui'
 import { db } from '@/lib/db'
 import { formatPrice } from '@/lib/format'
@@ -68,6 +68,13 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
               <p className="font-semibold">{order.customerName}</p>
               <p><a href={`mailto:${order.email}`} className="hover:underline">{order.email}</a></p>
               <p>{order.phone}{order.dni && ` · DNI ${order.dni}`}</p>
+              {order.invoiceType && (
+                <p className="text-brand-muted">
+                  Factura {order.invoiceType}
+                  {order.invoiceCuit && ` · CUIT ${order.invoiceCuit}`}
+                  {order.invoiceBusinessName && ` · ${order.invoiceBusinessName}`}
+                </p>
+              )}
               {order.user ? <p className="text-brand-muted">Cliente registrado</p> : <p className="text-brand-muted">Compró como invitado</p>}
               <a href={wa} target="_blank" rel="noopener" className="mt-3 inline-flex items-center gap-2 rounded bg-[#25d366] px-4 py-2 text-sm font-semibold text-white hover:brightness-95">
                 <MessageCircle size={16} /> Escribir por WhatsApp
@@ -75,12 +82,24 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             </div>
           </Card>
           <Card title="Entrega">
-            <div className="space-y-1 p-5 text-sm">
-              <p className="font-semibold">{SHIPPING_LABEL[order.shippingMethod]}</p>
-              {addr ? (
-                <p className="text-brand-muted">{addr.street} {addr.number}{addr.apartment && `, ${addr.apartment}`}<br />{addr.city}, {addr.province} ({addr.postalCode})</p>
-              ) : (
-                <p className="text-brand-muted">El cliente retira en el local.</p>
+            <div className="space-y-4 p-5 text-sm">
+              <div>
+                <p className="font-semibold">{SHIPPING_LABEL[order.shippingMethod]}</p>
+                {addr ? (
+                  <p className="text-brand-muted">{addr.street} {addr.number}{addr.apartment && `, ${addr.apartment}`}<br />{addr.city}, {addr.province} ({addr.postalCode})</p>
+                ) : (
+                  <p className="text-brand-muted">El cliente retira en el local.</p>
+                )}
+              </div>
+              {order.shippingMethod === 'HOME_DELIVERY' && (
+                <div className="border-t border-brand-line pt-4">
+                  <OrderTrackingForm
+                    orderId={order.id}
+                    carrier={order.carrier ?? ''}
+                    trackingCode={order.trackingCode ?? ''}
+                    trackingUrl={order.trackingUrl ?? ''}
+                  />
+                </div>
               )}
             </div>
           </Card>

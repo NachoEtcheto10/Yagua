@@ -14,6 +14,7 @@ declare module 'next-auth' {
 }
 
 const credentialsSchema = z.object({ email: z.string().email(), password: z.string().min(1) })
+const ROLE_REFRESH_MS = 5 * 60 * 1000
 
 // Google se activa solo si están las credenciales (AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET)
 export const googleEnabled = !!(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET)
@@ -21,7 +22,7 @@ export const googleEnabled = !!(process.env.AUTH_GOOGLE_ID && process.env.AUTH_G
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(db) as Adapter,
   // JWT: necesario para el login con email y contraseña
-  session: { strategy: 'jwt' },
+  session: { strategy: 'jwt', maxAge: 14 * 24 * 60 * 60 },
   pages: { signIn: '/ingresar' },
   trustHost: true,
   providers: [
@@ -36,14 +37,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return ok ? { id: user.id, email: user.email, name: user.name } : null
       },
     }),
-    ...(googleEnabled ? [Google({ allowDangerousEmailAccountLinking: true })] : []),
+    // Sin allowDangerousEmailAccountLinking para evitar secuestro de cuentas sin e-mail verificado
+    ...(googleEnabled ? [Google({})] : []),
   ],
   callbacks: {
     async jwt({ token, user }) {
-      if (user?.id) {
-        token.sub = user.id
-        const dbUser = await db.user.findUnique({ where: { id: user.id }, select: { role: true } })
+      const now = Date.now()
+      const userId = user?.id ?? token.sub
+      const lastChecked = typeof token.roleCheckedAt === 'number' ? token.roleCheckedAt : 0
+      if (userId && (user?.id || now - lastChecked > ROLE_REFRESH_MS)) {
+        token.sub = userId
+        const dbUser = await db.user.findUnique({ where: { id: userId }, select: { role: true, name: true } })
         token.role = dbUser?.role ?? 'CUSTOMER'
+        if (dbUser?.name) token.name = dbUser.name
+        token.roleCheckedAt = now
       }
       return token
     },

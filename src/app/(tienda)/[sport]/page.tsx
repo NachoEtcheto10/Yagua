@@ -7,6 +7,7 @@ import { ProductCard } from '@/features/catalog/components/ProductCard'
 import { SportHero } from '@/features/catalog/components/SportHero'
 import type { SearchParams } from '@/features/catalog/params'
 import { getBySport, getSport } from '@/features/catalog/queries'
+import { breadcrumbJsonLd, safeJsonLd } from '@/lib/seo'
 
 type Props = { params: Promise<{ sport: string }>; searchParams: Promise<SearchParams> }
 
@@ -16,6 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: sport.name,
     description: sport.description ?? undefined,
+    alternates: { canonical: `/${sport.slug}` },
     openGraph: { images: [sport.heroImage] },
   }
 }
@@ -26,9 +28,14 @@ export default async function SportPage({ params, searchParams }: Props) {
   if (!sport) notFound()
   const [featured, sp] = await Promise.all([getBySport(slug, 8), searchParams])
   const filtered = Object.keys(sp).length > 0
+  const crumbsLd = breadcrumbJsonLd([
+    { name: 'Inicio', href: '/' },
+    { name: sport.name, href: `/${sport.slug}` },
+  ])
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(crumbsLd) }} />
       <SportHero sport={sport} categories={sport.categories.filter((c) => c._count.products > 0)} />
       {!filtered && featured.length > 3 && (
         <section className={sport.isSubBrand ? 'bg-kf-deep py-14 text-white [&_h3]:text-white [&_p]:text-white/70' : 'py-14'}>

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useActionState } from 'react'
 import { buttonClass } from '@/components/ui/Container'
 import { cn } from '@/lib/format'
-import { googleLoginAction, loginAction, registerAction } from './actions'
+import { googleLoginAction, loginAction, registerAction, requestPasswordResetAction, resetPasswordAction } from './actions'
 
 const input = 'mt-1 h-12 w-full border border-brand-line px-3 text-[16px] outline-none focus:border-brand-ink sm:text-sm'
 
@@ -30,8 +30,9 @@ export function LoginForm({ redirectTo, google, registerHref, registerLabel = 'R
         <label className="block text-sm font-semibold">Contraseña<input name="password" type="password" autoComplete="current-password" required className={input} /></label>
         {state?.error && <p role="alert" className="text-sm font-semibold text-brand-accent">{state.error}</p>}
         <button type="submit" disabled={pending} className={cn(buttonClass.primary, 'w-full disabled:opacity-60')}>{pending ? 'Ingresando…' : 'Ingresar'}</button>
-        {/* TODO Fase 3: recuperar contraseña por e-mail */}
-        <p className="text-center text-sm text-brand-muted">¿Olvidaste tu contraseña? Escribinos y te ayudamos.</p>
+        <p className="text-center text-sm">
+          <Link href="/recuperar" className="text-brand-muted underline underline-offset-4 hover:text-brand-ink">¿Olvidaste tu contraseña?</Link>
+        </p>
       </form>
       <p className="text-center text-sm">¿No tenés cuenta? <Link href={registerHref ?? `/registro?volver=${encodeURIComponent(redirectTo)}`} className="font-semibold underline">{registerLabel}</Link></p>
     </div>
@@ -54,5 +55,63 @@ export function RegisterForm({ redirectTo, google }: { redirectTo: string; googl
       </form>
       <p className="text-center text-sm">¿Ya tenés cuenta? <Link href={`/ingresar?volver=${encodeURIComponent(redirectTo)}`} className="font-semibold underline">Ingresá</Link></p>
     </div>
+  )
+}
+
+export function ForgotPasswordForm() {
+  const [state, action, pending] = useActionState(requestPasswordResetAction, undefined)
+  if (state?.ok) {
+    return (
+      <div className="border-2 border-brand-ink bg-brand-mist p-6 text-sm">
+        <p className="font-display text-xl font-bold uppercase">Revisá tu correo</p>
+        <p className="mt-2 text-brand-muted">
+          Si existe una cuenta con ese e-mail, te enviamos un enlace para elegir una nueva contraseña (vence en 1 hora).
+        </p>
+        <Link href="/ingresar" className="mt-4 inline-block font-semibold underline">Volver a ingresar</Link>
+      </div>
+    )
+  }
+  return (
+    <form action={action} className="space-y-4">
+      <label className="block text-sm font-semibold">
+        E-mail de tu cuenta
+        <input name="email" type="email" autoComplete="email" required className={input} />
+      </label>
+      {state?.error && <p role="alert" className="text-sm font-semibold text-brand-accent">{state.error}</p>}
+      <button type="submit" disabled={pending} className={cn(buttonClass.primary, 'w-full disabled:opacity-60')}>
+        {pending ? 'Enviando…' : 'Enviar enlace de recuperación'}
+      </button>
+      <p className="text-center text-sm"><Link href="/ingresar" className="underline">Volver a ingresar</Link></p>
+    </form>
+  )
+}
+
+export function ResetPasswordForm({ token }: { token: string }) {
+  const [state, action, pending] = useActionState(resetPasswordAction, undefined)
+  if (state?.ok) {
+    return (
+      <div className="border-2 border-brand-ink bg-brand-mist p-6 text-sm">
+        <p className="font-display text-xl font-bold uppercase">¡Contraseña actualizada!</p>
+        <p className="mt-2 text-brand-muted">Ya podés ingresar con tu nueva contraseña.</p>
+        <Link href="/ingresar" className={cn(buttonClass.primary, 'mt-5')}>Ingresar</Link>
+      </div>
+    )
+  }
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="token" value={token} />
+      <label className="block text-sm font-semibold">
+        Nueva contraseña
+        <input name="password" type="password" autoComplete="new-password" minLength={8} required className={input} />
+      </label>
+      <label className="block text-sm font-semibold">
+        Repetir contraseña
+        <input name="confirm" type="password" autoComplete="new-password" minLength={8} required className={input} />
+      </label>
+      {state?.error && <p role="alert" className="text-sm font-semibold text-brand-accent">{state.error}</p>}
+      <button type="submit" disabled={pending} className={cn(buttonClass.primary, 'w-full disabled:opacity-60')}>
+        {pending ? 'Guardando…' : 'Guardar nueva contraseña'}
+      </button>
+    </form>
   )
 }

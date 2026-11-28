@@ -2,7 +2,7 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { uploadImage } from '@/lib/storage'
+import { deleteImage, uploadImage } from '@/lib/storage'
 import { Prisma } from '@/generated/prisma/client'
 import { requireAdmin } from './guard'
 import { friendlyError } from '@/lib/errors'
@@ -104,8 +104,11 @@ export async function saveCampaign(_: FormState, form: FormData): Promise<FormSt
     showOnHome: d.showOnHome === 'on',
     ...(image && { image }),
   }
-  if (d.id) await db.campaign.update({ where: { id: d.id }, data })
-  else {
+  if (d.id) {
+    const prev = image ? await db.campaign.findUnique({ where: { id: d.id }, select: { image: true } }) : null
+    await db.campaign.update({ where: { id: d.id }, data })
+    if (prev?.image && image && prev.image !== image) void deleteImage(prev.image)
+  } else {
     const base = d.title.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     await db.campaign.create({ data: { ...data, image: image!, slug: `${base}-${Date.now().toString(36)}` } })
   }
@@ -121,7 +124,8 @@ export async function toggleCampaign(id: string, active: boolean) {
 
 export async function deleteCampaign(id: string) {
   await requireAdmin()
-  await db.campaign.delete({ where: { id } })
+  const deleted = await db.campaign.delete({ where: { id }, select: { image: true } })
+  void deleteImage(deleted.image)
   refreshHome()
 }
 

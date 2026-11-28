@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { useForm, type FieldPath } from 'react-hook-form'
 import { buttonClass } from '@/components/ui/Container'
+import { trackBeginCheckout } from '@/components/analytics/TrackEvents'
 import { getLenis } from '@/components/ui/SmoothScroll'
 import { cartSubtotal, useCart } from '@/features/cart/store'
 import { cn, formatPrice } from '@/lib/format'
@@ -17,7 +18,7 @@ import { checkoutSchema, type CheckoutData, type CheckoutInput } from './schema'
 
 const STEPS = ['Datos', 'Envío', 'Pago'] as const
 const STEP_FIELDS: FieldPath<CheckoutInput>[][] = [
-  ['email', 'firstName', 'lastName', 'phone', 'dni'],
+  ['email', 'firstName', 'lastName', 'phone', 'dni', 'invoiceType', 'invoiceCuit', 'invoiceBusinessName'],
   ['shippingMethod', 'address.street', 'address.number', 'address.city', 'address.province', 'address.postalCode'],
   ['paymentMethod'],
 ]
@@ -47,6 +48,9 @@ export function CheckoutForm({ mpEnabled, defaults }: { mpEnabled: boolean; defa
     defaultValues: {
       shippingMethod: 'HOME_DELIVERY',
       paymentMethod: mpEnabled ? 'MERCADOPAGO' : 'BANK_TRANSFER',
+      invoiceType: 'B',
+      invoiceCuit: '',
+      invoiceBusinessName: '',
       address: { street: '', number: '', apartment: '', city: '', province: 'Entre Ríos', postalCode: '' },
       ...defaults,
     },
@@ -78,6 +82,7 @@ export function CheckoutForm({ mpEnabled, defaults }: { mpEnabled: boolean; defa
   const addrErrors = errors.address
   const shippingMethod = watch('shippingMethod')
   const paymentMethod = watch('paymentMethod')
+  const invoiceType = watch('invoiceType')
   const postalCode = watch('address.postalCode') ?? ''
 
   // Si cambia a envío a domicilio, el efectivo deja de estar disponible
@@ -111,6 +116,7 @@ export function CheckoutForm({ mpEnabled, defaults }: { mpEnabled: boolean; defa
   const submit = form.handleSubmit(
     (data) => {
     setServerError(null)
+    trackBeginCheckout(total, items.reduce((n, i) => n + i.quantity, 0))
     const payload: CheckoutInput = { ...data, couponCode: couponCode ?? '' }
     start(async () => {
       const r = await placeOrder(payload, lines)
@@ -187,6 +193,29 @@ export function CheckoutForm({ mpEnabled, defaults }: { mpEnabled: boolean; defa
                 <Field label="DNI" error={errors.dni?.message}>
                   <input inputMode="numeric" {...register('dni')} className={input} />
                 </Field>
+                <div className="sm:col-span-2 border-t border-brand-line pt-4">
+                  <p className="text-sm font-semibold">Comprobante / Factura</p>
+                  <div className="mt-2 flex flex-wrap gap-4 text-sm">
+                    <label className="flex cursor-pointer items-center gap-2">
+                      <input type="radio" value="B" {...register('invoiceType')} className="accent-brand-primary" />
+                      Consumidor final (Factura B)
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2">
+                      <input type="radio" value="A" {...register('invoiceType')} className="accent-brand-primary" />
+                      Responsable inscripto (Factura A)
+                    </label>
+                  </div>
+                </div>
+                {invoiceType === 'A' && (
+                  <>
+                    <Field label="CUIT" error={errors.invoiceCuit?.message}>
+                      <input inputMode="numeric" placeholder="30-71234567-8" {...register('invoiceCuit')} className={input} />
+                    </Field>
+                    <Field label="Razón social" error={errors.invoiceBusinessName?.message}>
+                      <input {...register('invoiceBusinessName')} className={input} />
+                    </Field>
+                  </>
+                )}
                 <p className="text-xs text-brand-muted sm:col-span-2">
                   Comprás como invitado. <Link href="/ingresar?volver=/checkout" className="underline">Ingresá</Link> para guardar tus datos y seguir tus pedidos.
                 </p>

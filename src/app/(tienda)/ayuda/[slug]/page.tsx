@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Container } from '@/components/ui/Container'
 import { COMMERCE, SITE } from '@/lib/site'
+import { faqJsonLd, safeJsonLd } from '@/lib/seo'
 
 // TODO: textos legales estándar para la demo; validar con el cliente (y su contador/abogado) antes de publicar.
 const PAGES: Record<string, { title: string; body: string[] }> = {
@@ -61,15 +62,18 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const page = PAGES[(await params).slug]
-  return page ? { title: page.title } : {}
+  const { slug } = await params
+  const page = PAGES[slug]
+  return page ? { title: page.title, description: page.body[0], alternates: { canonical: `/ayuda/${slug}` } } : {}
 }
 
 export default async function HelpPage({ params }: { params: Promise<{ slug: string }> }) {
   const page = PAGES[(await params).slug]
   if (!page) notFound()
+  const faq = faqJsonLd([{ question: page.title, answer: page.body.join(' ') }])
   return (
     <Container className="max-w-3xl py-14">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(faq) }} />
       <h1 className="font-display text-5xl font-black uppercase italic">{page.title}</h1>
       <div className="mt-6 space-y-4 leading-relaxed">
         {page.body.map((p) => <p key={p}>{p}</p>)}

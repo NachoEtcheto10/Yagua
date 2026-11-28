@@ -1,7 +1,7 @@
 'use server'
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { db } from '@/lib/db'
-import { storageEnabled, uploadImage } from '@/lib/storage'
+import { deleteImage, storageEnabled, uploadImage } from '@/lib/storage'
 import { Prisma } from '@/generated/prisma/client'
 import { requireAdmin } from './guard'
 import { productSchema, type ProductInput } from './product-schema'
@@ -72,11 +72,16 @@ export async function saveProduct(input: ProductInput): Promise<SaveResult> {
         else await tx.productVariant.create({ data: { ...fields, productId: product.id } })
       }
 
-      // Fotos: se guardan en el orden elegido
+      // Fotos: se guardan en el orden elegido y se limpian las quitadas del bucket
+      const oldImages = await tx.productImage.findMany({ where: { productId: product.id }, select: { url: true } })
       await tx.productImage.deleteMany({ where: { productId: product.id } })
       await tx.productImage.createMany({
         data: d.images.map((img, i) => ({ productId: product.id, url: img.url, alt: img.alt || d.name, color: img.color, sortOrder: i })),
       })
+      const nextUrls = new Set(d.images.map((img) => img.url))
+      for (const old of oldImages) {
+        if (!nextUrls.has(old.url)) void deleteImage(old.url)
+      }
       return product.id
     })
     refresh(id)
@@ -121,7 +126,9 @@ export async function deleteProduct(id: string): Promise<{ ok: true; archived: b
     refresh(id)
     return { ok: true, archived: true }
   }
+  const imgs = await db.productImage.findMany({ where: { productId: id }, select: { url: true } })
   await db.$transaction([db.favorite.deleteMany({ where: { productId: id } }), db.product.delete({ where: { id } })])
+  for (const img of imgs) void deleteImage(img.url)
   refresh()
   return { ok: true, archived: false }
 }

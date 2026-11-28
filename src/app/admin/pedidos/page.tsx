@@ -1,6 +1,6 @@
-import { Search } from 'lucide-react'
+import { Download, Search } from 'lucide-react'
 import Link from 'next/link'
-import { Card, dateTime, Empty, input, ORDER_STATUS, PageHeader, PAYMENT_LABEL, SHIPPING_LABEL, StatusBadge, td, th } from '@/features/admin/components/ui'
+import { btn, Card, dateTime, Empty, input, ORDER_STATUS, PageHeader, PAYMENT_LABEL, SHIPPING_LABEL, StatusBadge, td, th } from '@/features/admin/components/ui'
 import { db } from '@/lib/db'
 import { cn, formatPrice } from '@/lib/format'
 import type { OrderStatus } from '@/generated/prisma/enums'
@@ -43,7 +43,15 @@ export default async function OrdersPage({ searchParams }: { searchParams: SP })
 
   return (
     <>
-      <PageHeader title="Pedidos" subtitle={`${total} ${total === 1 ? 'pedido' : 'pedidos'}`} />
+      <PageHeader
+        title="Pedidos"
+        subtitle={`${total} ${total === 1 ? 'pedido' : 'pedidos'}`}
+        actions={
+          <a href="/api/admin/export?type=orders" download className={btn.secondary}>
+            <Download size={15} /> Exportar CSV
+          </a>
+        }
+      />
 
       <div className="mb-4 flex flex-wrap gap-2">
         <Link href={href({ estado: undefined, pagina: undefined })} className={cn('rounded-full border px-3.5 py-1.5 text-sm font-medium', !status ? 'border-brand-ink bg-brand-ink text-white' : 'border-brand-line bg-white hover:border-brand-ink')}>Todos</Link>

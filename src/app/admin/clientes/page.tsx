@@ -1,5 +1,5 @@
-import { Search } from 'lucide-react'
-import { Card, Empty, input, PageHeader, td, th } from '@/features/admin/components/ui'
+import { Download, Search } from 'lucide-react'
+import { btn, Card, Empty, input, PageHeader, td, th } from '@/features/admin/components/ui'
 import { SOLD } from '@/features/admin/queries'
 import { db } from '@/lib/db'
 import { cn, formatPrice } from '@/lib/format'
@@ -32,7 +32,20 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Clientes" subtitle={`${registered} cuentas registradas · ${subscribers} suscriptos al newsletter`} />
+      <PageHeader
+        title="Clientes"
+        subtitle={`${registered} cuentas registradas · ${subscribers} suscriptos al newsletter`}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <a href="/api/admin/export?type=customers" download className={btn.secondary}>
+              <Download size={15} /> Clientes CSV
+            </a>
+            <a href="/api/admin/export?type=newsletter" download className={btn.secondary}>
+              <Download size={15} /> Newsletter CSV
+            </a>
+          </div>
+        }
+      />
       <Card>
         <form className="border-b border-brand-line p-3" action="/admin/clientes">
           <div className="relative">

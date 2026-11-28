@@ -2,16 +2,13 @@ import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import { db } from '@/lib/db'
-import type { Gender, Prisma } from '@/generated/prisma/client'
+import { Prisma, type Gender } from '@/generated/prisma/client'
 import { sortSizes } from '@/lib/sizes'
 
 // ───────────────────────────── Caché
-// El catálogo cambia poco: se guarda en caché unos minutos para que navegar entre deportes sea instantáneo.
-// TODO (Fase 2): al editar productos desde el admin, llamar a revalidateTag(CATALOG_TAG).
-// El precio y el stock se vuelven a validar contra la base en el checkout.
 export const CATALOG_TAG = 'catalog'
 
-// En desarrollo (npm run dev) no se cachea: así siempre se ve lo que hay en la base (por ejemplo, después de un seed).
+// En desarrollo (npm run dev) no se cachea: así siempre se ve lo que hay en la base.
 const DEV = process.env.NODE_ENV === 'development'
 
 function cached<A extends unknown[], R>(name: string, fn: (...args: A) => Promise<R>) {
@@ -54,7 +51,6 @@ function toCard(p: CardRow): ProductCardData {
     if (img.color && hex && !colors.has(img.color)) colors.set(img.color, hex)
   }
   for (const v of p.variants) if (!colors.has(v.color)) colors.set(v.color, v.colorHex)
-  // Foto principal + una segunda para el hover (preferentemente del mismo color)
   const first = p.images[0]
   const second = p.images.find((i, idx) => idx > 0 && i.color === first?.color) ?? p.images[1]
   return {
@@ -89,6 +85,41 @@ export const getSport = cached('getSport', async (slug: string) =>
   }),
 )
 
+// ───────────────────────────── Búsqueda tolerante a tildes (PostgreSQL unaccent)
+
+async function findMatchingIds(q: string): Promise<string[] | null> {
+  const terms = q
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 5)
+  if (!terms.length) return null
+  try {
+    const clauses = terms.map((t) => {
+      const pattern = `%${t}%`
+      return Prisma.sql`(
+        unaccent(lower(p."name")) LIKE unaccent(lower(${pattern}))
+        OR unaccent(lower(p."description")) LIKE unaccent(lower(${pattern}))
+        OR unaccent(lower(s."name")) LIKE unaccent(lower(${pattern}))
+        OR unaccent(lower(c."name")) LIKE unaccent(lower(${pattern}))
+        OR unaccent(lower(b."name")) LIKE unaccent(lower(${pattern}))
+      )`
+    })
+    const rows = await db.$queryRaw<{ id: string }[]>`
+      SELECT p."id"
+      FROM "Product" p
+      JOIN "Sport" s ON s."id" = p."sportId"
+      JOIN "Category" c ON c."id" = p."categoryId"
+      JOIN "Brand" b ON b."id" = p."brandId"
+      WHERE p."active" = true
+        AND ${Prisma.join(clauses, ' AND ')}
+    `
+    return rows.map((r) => r.id)
+  } catch {
+    return null
+  }
+}
+
 // ───────────────────────────── Listado con filtros
 
 export type SortKey = 'relevancia' | 'novedades' | 'precio-asc' | 'precio-desc' | 'mas-vendidos'
@@ -109,7 +140,7 @@ export type ProductFilters = {
   pageSize?: number
 }
 
-function buildWhere(f: ProductFilters): Prisma.ProductWhereInput {
+function buildWhere(f: ProductFilters, unaccentIds?: string[] | null): Prisma.ProductWhereInput {
   const and: Prisma.ProductWhereInput[] = [{ active: true }]
   if (f.sport) and.push({ sport: { slug: f.sport } })
   if (f.category) and.push({ category: { slug: f.category } })
@@ -121,16 +152,20 @@ function buildWhere(f: ProductFilters): Prisma.ProductWhereInput {
   if (f.minPrice != null) and.push({ OR: [{ salePrice: { gte: f.minPrice } }, { salePrice: null, price: { gte: f.minPrice } }] })
   if (f.maxPrice != null) and.push({ OR: [{ salePrice: { lte: f.maxPrice } }, { salePrice: null, price: { lte: f.maxPrice } }] })
   if (f.q) {
-    const terms = f.q.trim().split(/\s+/).slice(0, 5)
-    for (const t of terms) {
-      and.push({
-        OR: [
-          { name: { contains: t, mode: 'insensitive' } },
-          { description: { contains: t, mode: 'insensitive' } },
-          { sport: { name: { contains: t, mode: 'insensitive' } } },
-          { category: { name: { contains: t, mode: 'insensitive' } } },
-        ],
-      })
+    if (unaccentIds != null) {
+      and.push({ id: { in: unaccentIds } })
+    } else {
+      const terms = f.q.trim().split(/\s+/).slice(0, 5)
+      for (const t of terms) {
+        and.push({
+          OR: [
+            { name: { contains: t, mode: 'insensitive' } },
+            { description: { contains: t, mode: 'insensitive' } },
+            { sport: { name: { contains: t, mode: 'insensitive' } } },
+            { category: { name: { contains: t, mode: 'insensitive' } } },
+          ],
+        })
+      }
     }
   }
   return { AND: and }
@@ -151,10 +186,6 @@ function buildOrder(sort: SortKey = 'relevancia'): Prisma.ProductOrderByWithRela
   }
 }
 
-/**
- * Al filtrar por género (orden por relevancia), primero lo de ese género y después lo unisex,
- * así "Mujer" no arranca con pelotas de pádel. El enum va HOMBRE, MUJER, UNISEX, NINOS.
- */
 function genderFirst(f: ProductFilters): Prisma.ProductOrderByWithRelationInput[] {
   if (!f.gender || f.gender === 'UNISEX' || (f.sort && f.sort !== 'relevancia')) return []
   return [{ gender: f.gender === 'NINOS' ? 'desc' : 'asc' }]
@@ -163,23 +194,34 @@ function genderFirst(f: ProductFilters): Prisma.ProductOrderByWithRelationInput[
 export const listProducts = cached('listProducts', async (f: ProductFilters) => {
   const pageSize = f.pageSize ?? 12
   const page = Math.max(1, f.page ?? 1)
-  const where = buildWhere(f)
+  const unaccentIds = f.q ? await findMatchingIds(f.q) : null
+  const where = buildWhere(f, unaccentIds)
+
+  // Orden exacto por precio efectivo (salePrice ?? price) a través de todas las páginas
+  if (f.sort === 'precio-asc' || f.sort === 'precio-desc') {
+    const allPrices = await db.product.findMany({ where, select: { id: true, price: true, salePrice: true } })
+    const eff = (p: { price: number; salePrice: number | null }) => (p.salePrice != null && p.salePrice < p.price ? p.salePrice : p.price)
+    allPrices.sort((a, b) => (f.sort === 'precio-asc' ? eff(a) - eff(b) : eff(b) - eff(a)))
+    const total = allPrices.length
+    const pageIds = allPrices.slice((page - 1) * pageSize, page * pageSize).map((p) => p.id)
+    if (!pageIds.length) return { items: [], total, page, pageCount: Math.max(1, Math.ceil(total / pageSize)) }
+    const rows = await db.product.findMany({ where: { id: { in: pageIds } }, include: cardInclude })
+    const byId = new Map(rows.map((r) => [r.id, toCard(r)]))
+    const items = pageIds.map((id) => byId.get(id)).filter(Boolean) as ProductCardData[]
+    return { items, total, page, pageCount: Math.max(1, Math.ceil(total / pageSize)) }
+  }
+
   const [rows, total] = await Promise.all([
     db.product.findMany({ where, orderBy: genderFirst(f).concat(buildOrder(f.sort)), include: cardInclude, skip: (page - 1) * pageSize, take: pageSize }),
     db.product.count({ where }),
   ])
-  let items = rows.map(toCard)
-  // El orden por precio debe usar el precio efectivo (oferta si existe)
-  if (f.sort === 'precio-asc' || f.sort === 'precio-desc') {
-    const eff = (p: ProductCardData) => p.salePrice ?? p.price
-    items = items.sort((a, b) => (f.sort === 'precio-asc' ? eff(a) - eff(b) : eff(b) - eff(a)))
-  }
-  return { items, total, page, pageCount: Math.max(1, Math.ceil(total / pageSize)) }
+  return { items: rows.map(toCard), total, page, pageCount: Math.max(1, Math.ceil(total / pageSize)) }
 })
 
 /** Opciones disponibles para los filtros dentro de un deporte/categoría */
 export const getFilterOptions = cached('getFilterOptions', async (scope: { sport?: string; category?: string; q?: string; onSale?: boolean }) => {
-  const where = buildWhere(scope)
+  const unaccentIds = scope.q ? await findMatchingIds(scope.q) : null
+  const where = buildWhere(scope, unaccentIds)
   const [variants, prices, brands] = await Promise.all([
     db.productVariant.findMany({ where: { product: where }, select: { size: true, color: true, colorHex: true }, distinct: ['size', 'color'] }),
     db.product.aggregate({ where, _min: { price: true }, _max: { price: true } }),
@@ -242,12 +284,10 @@ export const getRelated = cached('getRelated', async (product: { id: string; spo
     include: cardInclude,
     take: take * 2,
   })
-  // primero los de la misma categoría
   rows.sort((a, b) => Number(b.categoryId === product.categoryId) - Number(a.categoryId === product.categoryId))
   return rows.slice(0, take).map(toCard)
 })
 
-/** "Completá el look": productos de otros deportes/categorías que combinan (accesorios e indumentaria) */
 export const getCompleteTheLook = cached('getCompleteTheLook', async (product: { id: string; categoryId: string }, take: number = 4) => {
   const rows = await db.product.findMany({
     where: {
@@ -273,8 +313,9 @@ export const getCardsBySlugs = cached('getCardsBySlugs', async (slugs: string[])
 
 export async function searchSuggestions(q: string) {
   if (q.trim().length < 2) return []
+  const unaccentIds = await findMatchingIds(q)
   const rows = await db.product.findMany({
-    where: buildWhere({ q }),
+    where: buildWhere({ q }, unaccentIds),
     orderBy: { soldCount: 'desc' },
     take: 6,
     include: cardInclude,

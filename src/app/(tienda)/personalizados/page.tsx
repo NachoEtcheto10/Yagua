@@ -3,11 +3,14 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import { Container, SectionTitle, buttonClass } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
+import { CustomOrderForm } from '@/features/custom/CustomOrderForm'
 import { SITE } from '@/lib/site'
+import { storageEnabled } from '@/lib/storage'
 
 export const metadata: Metadata = {
   title: 'Personalizados para equipos',
   description: 'Camisetas y remeras personalizadas para equipos y clubes: tus colores, escudo, nombres y números.',
+  alternates: { canonical: '/personalizados' },
 }
 
 const STEPS = [
@@ -35,7 +38,7 @@ export default function CustomPage() {
           <p className="font-display text-sm font-bold uppercase tracking-[0.3em] text-brand-secondary">Personalizados</p>
           <h1 className="mt-2 max-w-3xl font-display text-6xl font-black uppercase italic leading-[0.85] lg:text-9xl">Vestí a tu equipo</h1>
           <p className="mt-5 max-w-lg text-lg text-white/85">Camisetas para clubes, colegios, empresas y grupos de entrenamiento. Diseño, producción y entrega en Concepción del Uruguay.</p>
-          <a href={wa} target="_blank" rel="noopener" className={`${buttonClass.light} mt-8`}>
+          <a href="#presupuesto" className={`${buttonClass.light} mt-8`}>
             <MessageCircle size={20} /> Pedir presupuesto
           </a>
         </Container>
@@ -68,6 +71,19 @@ export default function CustomPage() {
               </li>
             ))}
           </ul>
+        </Container>
+      </section>
+
+      <section id="presupuesto" className="scroll-mt-24 bg-brand-mist py-16 lg:py-24">
+        <Container className="max-w-4xl">
+          <SectionTitle>Pedí tu presupuesto online</SectionTitle>
+          <p className="mt-2 text-brand-muted">
+            Completá los datos de tu equipo y te respondemos con el presupuesto. También podés escribirnos directo por{' '}
+            <a href={wa} target="_blank" rel="noopener" className="font-semibold underline">WhatsApp</a>.
+          </p>
+          <div className="mt-8">
+            <CustomOrderForm canUploadLogo={storageEnabled} />
+          </div>
         </Container>
       </section>
 

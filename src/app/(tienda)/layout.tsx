@@ -3,6 +3,7 @@ import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import type { NavSport } from '@/components/layout/nav-types'
 import { CartDrawer } from '@/features/cart/CartDrawer'
+import { FavoritesSync } from '@/features/catalog/components/FavoritesSync'
 import { getSports } from '@/features/catalog/queries'
 import { auth } from '@/lib/auth'
 import { SmoothScroll } from '@/components/ui/SmoothScroll'
@@ -24,6 +25,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         Saltar al contenido
       </a>
       <SmoothScroll />
+      <FavoritesSync userId={session?.user?.id ?? null} />
       <AnnouncementBar />
       <Header sports={nav} userName={session?.user?.name ?? session?.user?.email ?? null} />
       <main id="contenido" className="min-h-[60vh]">{children}</main>

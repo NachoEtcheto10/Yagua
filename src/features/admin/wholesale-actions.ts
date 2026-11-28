@@ -2,18 +2,24 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { db } from '@/lib/db'
+import { sendWholesaleReviewedEmail } from '@/lib/email'
 import { requireAdmin } from './guard'
 
 export type SimpleState = { ok?: boolean; error?: string } | undefined
 
-/** Aprueba o rechaza una solicitud mayorista (con nota opcional para la empresa) */
+/** Aprueba o rechaza una solicitud mayorista (y avisa por e-mail a la empresa) */
 export async function reviewWholesale(id: string, status: 'APPROVED' | 'REJECTED' | 'PENDING', note?: string) {
   await requireAdmin()
   const s = z.enum(['APPROVED', 'REJECTED', 'PENDING']).parse(status)
-  await db.wholesaleAccount.update({
+  const cleanNote = note?.trim() ? note.trim().slice(0, 500) : null
+  const updated = await db.wholesaleAccount.update({
     where: { id },
-    data: { status: s, adminNote: note?.trim() ? note.trim().slice(0, 500) : null, reviewedAt: s === 'PENDING' ? null : new Date() },
+    data: { status: s, adminNote: cleanNote, reviewedAt: s === 'PENDING' ? null : new Date() },
+    include: { user: { select: { email: true } } },
   })
+  if (s === 'APPROVED' || s === 'REJECTED') {
+    void sendWholesaleReviewedEmail({ email: updated.user.email, companyName: updated.companyName, status: s, adminNote: cleanNote })
+  }
   revalidatePath('/admin', 'layout')
 }
 

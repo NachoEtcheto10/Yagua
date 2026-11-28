@@ -8,7 +8,7 @@ import { RecentlyViewed } from '@/features/catalog/components/ProductStrip'
 import { ProductView, type ProductViewData } from '@/features/catalog/components/ProductView'
 import { getCompleteTheLook, getProduct, getRelated, productHref } from '@/features/catalog/queries'
 import { effectivePrice } from '@/features/checkout/pricing'
-import { SITE } from '@/lib/site'
+import { breadcrumbJsonLd, productJsonLd, safeJsonLd } from '@/lib/seo'
 
 type Props = { params: Promise<{ sport: string; category: string; slug: string }> }
 
@@ -50,29 +50,30 @@ export default async function ProductPage({ params }: Props) {
     variants: product.variants.map((v) => ({ id: v.id, size: v.size, color: v.color, colorHex: v.colorHex, stock: v.stock })),
   }
 
-  // Datos estructurados (Google Shopping / resultados enriquecidos)
+  // Datos estructurados (Google Shopping / Rich Results / GEO)
   const inStock = product.variants.some((v) => v.stock > 0)
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
+  const jsonLd = productJsonLd({
     name: product.name,
     description: product.description,
-    image: product.images.map((i) => new URL(i.url, SITE.url).toString()),
+    images: product.images.map((i) => i.url),
     sku: product.variants[0]?.sku,
-    brand: { '@type': 'Brand', name: product.brand.name },
-    offers: {
-      '@type': 'Offer',
-      url: new URL(href, SITE.url).toString(),
-      priceCurrency: 'ARS',
-      price: effectivePrice(product),
-      availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      itemCondition: 'https://schema.org/NewCondition',
-    },
-  }
+    brandName: product.brand.name,
+    categoryName: `${product.sport.name} > ${product.category.name}`,
+    href,
+    price: effectivePrice(product),
+    inStock,
+  })
+  const crumbsLd = breadcrumbJsonLd([
+    { name: 'Inicio', href: '/' },
+    { name: product.sport.name, href: `/${product.sport.slug}` },
+    { name: product.category.name, href: `/${product.sport.slug}/${product.category.slug}` },
+    { name: product.name, href },
+  ])
 
   return (
     <Container className="py-6 lg:py-10">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(crumbsLd) }} />
       <nav aria-label="Ubicación" className="mb-5 text-sm text-brand-muted">
         <Link href="/" className="hover:text-brand-ink">Inicio</Link>
         <span className="mx-2">/</span>

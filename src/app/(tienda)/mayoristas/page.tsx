@@ -5,10 +5,12 @@ import { buttonClass, Container, Rosettes, SectionTitle } from '@/components/ui/
 import { Reveal } from '@/components/ui/Reveal'
 import { getWholesaleAccess, getWholesaleSettings } from '@/features/wholesale/settings'
 import { formatPrice } from '@/lib/format'
+import { faqJsonLd, safeJsonLd } from '@/lib/seo'
 
 export const metadata: Metadata = {
   title: 'Ventas mayoristas',
   description: 'Precios mayoristas de Yaguá para tiendas deportivas, clubes, colegios y empresas.',
+  alternates: { canonical: '/mayoristas' },
 }
 
 export default async function WholesaleLanding() {
@@ -20,8 +22,14 @@ export default async function WholesaleLanding() {
     { icon: Building2, title: 'La revisamos', text: 'Te respondemos en 24-48 h hábiles. Si está todo bien, tu cuenta queda aprobada.' },
     { icon: BadgePercent, title: 'Comprá por mayor', text: `Ves todos los productos a precio mayorista (${settings.discountPct}% menos) y armás tu pedido.` },
   ]
+  const faqs = [
+    { question: '¿Cuál es el mínimo de compra mayorista en Yaguá?', answer: `La compra mínima mayorista es de ${formatPrice(settings.minPurchase)} por pedido, con ${settings.discountPct}% de descuento sobre el precio de lista.` },
+    { question: '¿Quiénes pueden pedir cuenta mayorista?', answer: 'Tiendas deportivas, clubes, asociaciones, colegios, gimnasios, revendedores y empresas que necesiten uniformes con CUIT habilitado en Argentina.' },
+    { question: '¿Hacen envíos mayoristas a todo el país?', answer: 'Sí, enviamos a toda Argentina por transporte a coordinar o podés retirar sin cargo en nuestro local de Concepción del Uruguay, Entre Ríos.' },
+  ]
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd(faqs)) }} />
       <section className="relative overflow-hidden bg-brand-turquoise">
         <Rosettes tone="light" className="opacity-[0.07]" />
         <Container className="relative py-16 lg:py-24">
@@ -74,6 +82,17 @@ export default async function WholesaleLanding() {
                 <p><span className="block font-display text-3xl font-black">{x.big}</span><span className="text-sm text-brand-muted">{x.small}</span></p>
               </div>
             ))}
+          </div>
+          <div className="mt-16 border-t border-brand-line pt-12">
+            <h2 className="font-display text-3xl font-black uppercase">Preguntas frecuentes</h2>
+            <dl className="mt-6 grid gap-6 md:grid-cols-3">
+              {faqs.map((f) => (
+                <div key={f.question} className="bg-brand-mist p-5">
+                  <dt className="font-semibold">{f.question}</dt>
+                  <dd className="mt-2 text-sm text-brand-muted">{f.answer}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </Container>
       </section>

@@ -5,6 +5,7 @@ import { CatalogListing } from '@/features/catalog/components/CatalogListing'
 import { SportHero } from '@/features/catalog/components/SportHero'
 import type { SearchParams } from '@/features/catalog/params'
 import { getSport } from '@/features/catalog/queries'
+import { breadcrumbJsonLd, safeJsonLd } from '@/lib/seo'
 
 type Props = { params: Promise<{ sport: string; category: string }>; searchParams: Promise<SearchParams> }
 
@@ -13,7 +14,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const sport = await getSport(s)
   const category = sport?.categories.find((x) => x.slug === c)
   if (!sport || !category) return {}
-  return { title: `${category.name} de ${sport.name}`, description: `${category.name} de ${sport.name} en Yaguá. ${sport.description ?? ''}` }
+  return {
+    title: `${category.name} de ${sport.name}`,
+    description: `${category.name} de ${sport.name} en Yaguá. ${sport.description ?? ''}`,
+    alternates: { canonical: `/${sport.slug}/${category.slug}` },
+  }
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {
@@ -21,8 +26,14 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const sport = await getSport(s)
   const category = sport?.categories.find((x) => x.slug === c)
   if (!sport || !category) notFound()
+  const crumbsLd = breadcrumbJsonLd([
+    { name: 'Inicio', href: '/' },
+    { name: sport.name, href: `/${sport.slug}` },
+    { name: category.name, href: `/${sport.slug}/${category.slug}` },
+  ])
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(crumbsLd) }} />
       <SportHero sport={sport} categories={sport.categories.filter((x) => x._count.products > 0)} activeCategory={category.slug} title={category.name} />
       <section className="py-12 lg:py-16">
         <Container>

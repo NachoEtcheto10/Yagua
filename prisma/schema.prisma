@@ -30,12 +30,27 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  accounts  Account[]
-  sessions  Session[]
-  addresses Address[]
-  orders    Order[]
-  favorites Favorite[]
-  wholesale WholesaleAccount?
+  accounts            Account[]
+  sessions            Session[]
+  addresses           Address[]
+  orders              Order[]
+  favorites           Favorite[]
+  wholesale           WholesaleAccount?
+  passwordResetTokens PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Account {
@@ -277,16 +292,27 @@ model Order {
   discount       Int            @default(0)
   shippingCost   Int            @default(0)
   total          Int
-  couponCode     String?
-  notes          String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  couponCode          String?
+  notes               String?
+  carrier             String?
+  trackingCode        String?
+  trackingUrl         String?
+  shippedAt           DateTime?
+  expiresAt           DateTime?
+  invoiceType         String?
+  invoiceCuit         String?
+  invoiceBusinessName String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
 
   user     User?       @relation(fields: [userId], references: [id])
   items    OrderItem[]
   payments Payment[]
 
   @@index([status, createdAt])
+  @@index([status, expiresAt])
+  @@index([email])
+  @@index([userId])
 }
 
 model OrderItem {
@@ -305,6 +331,8 @@ model OrderItem {
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product        @relation(fields: [productId], references: [id])
   variant ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@index([productId])
 }
 
 model Payment {

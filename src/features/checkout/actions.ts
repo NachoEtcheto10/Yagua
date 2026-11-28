@@ -1,15 +1,16 @@
 'use server'
 import { revalidateTag } from 'next/cache'
-import { headers } from 'next/headers'
 import { z } from 'zod'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { SITE } from '@/lib/site'
+import { sendOrderCreatedEmails } from '@/lib/email'
+import { friendlyError } from '@/lib/errors'
+import { orderResultPath } from '@/lib/order-token'
+import { checkRateLimit } from '@/lib/rate-limit'
 import { createPreference, mercadoPagoEnabled } from '@/features/payments/mercadopago'
 import { evaluateCoupon } from './coupon'
 import { effectivePrice, shippingCost, transferDiscount, zoneForPostalCode } from './pricing'
 import { checkoutSchema, type CheckoutInput } from './schema'
-import { friendlyError } from '@/lib/errors'
 
 /** "Negro, talle M" (omite lo que es "Único") */
 function variantLabel(v: { color: string; size: string }) {
@@ -45,6 +46,8 @@ async function priceLines(lines: z.infer<typeof lineSchema>) {
 
 /** Para el carrito: valida el cupón con el subtotal real */
 export async function checkCoupon(code: string, lines: { variantId: string; quantity: number }[]) {
+  const rl = await checkRateLimit('coupon', { limit: 20, windowSec: 300 })
+  if (!rl.ok) return { ok: false as const, error: 'Demasiados intentos. Probá de nuevo en unos minutos.' }
   try {
     const { subtotal } = await priceLines(lineSchema.parse(lines))
     return await evaluateCoupon(code, subtotal)
@@ -68,6 +71,9 @@ export type PlaceOrderResult = { ok: true; orderId: string; redirectUrl: string 
 
 /** Crea el pedido con montos calculados en el servidor y, si corresponde, la preferencia de Mercado Pago */
 export async function placeOrder(input: CheckoutInput, lines: { variantId: string; quantity: number }[]): Promise<PlaceOrderResult> {
+  const rl = await checkRateLimit('checkout', { limit: 10, windowSec: 900 })
+  if (!rl.ok) return { ok: false, error: 'Hiciste demasiados intentos seguidos. Esperá unos minutos y probá de nuevo.' }
+
   const parsed = checkoutSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'Revisá los datos del formulario' }
   const data = parsed.data
@@ -97,9 +103,15 @@ export async function placeOrder(input: CheckoutInput, lines: { variantId: strin
 
     const total = Math.max(0, subtotal - discount + shipping)
     const session = await auth()
+    const expiresAt =
+      data.paymentMethod === 'MERCADOPAGO'
+        ? new Date(Date.now() + 2 * 60 * 60 * 1000) // 2 horas para completar pago en MP
+        : data.paymentMethod === 'BANK_TRANSFER'
+          ? new Date(Date.now() + 48 * 60 * 60 * 1000) // 48 horas para transferir
+          : null
 
     const order = await db.$transaction(async (tx) => {
-      // Reserva de stock: descuenta solo si sigue habiendo (evita vender de más)
+      // Reserva atómica de stock
       for (const l of priced) {
         const updated = await tx.productVariant.updateMany({
           where: { id: l.variant.id, stock: { gte: l.quantity } },
@@ -107,7 +119,18 @@ export async function placeOrder(input: CheckoutInput, lines: { variantId: strin
         })
         if (updated.count === 0) throw new Error(`Se agotó ${withVariant(l.variant.product.name, l.variant)}. Sacalo del carrito para seguir.`)
       }
-      if (couponCode) await tx.coupon.update({ where: { code: couponCode }, data: { usedCount: { increment: 1 } } })
+      // Reserva atómica de cupón (evita exceder maxUses bajo concurrencia)
+      if (couponCode) {
+        const claimed = await tx.$queryRaw<{ code: string }[]>`
+          UPDATE "Coupon"
+          SET "usedCount" = "usedCount" + 1
+          WHERE "code" = ${couponCode}
+            AND "active" = true
+            AND ("maxUses" IS NULL OR "usedCount" < "maxUses")
+          RETURNING "code"
+        `
+        if (claimed.length === 0) throw new Error('El cupón ya no tiene usos disponibles.')
+      }
       return tx.order.create({
         data: {
           userId: session?.user?.id ?? null,
@@ -124,6 +147,10 @@ export async function placeOrder(input: CheckoutInput, lines: { variantId: strin
           total,
           couponCode,
           notes: data.notes || null,
+          expiresAt,
+          invoiceType: data.invoiceType,
+          invoiceCuit: data.invoiceCuit ?? null,
+          invoiceBusinessName: data.invoiceBusinessName ?? null,
           items: {
             create: priced.map((l) => ({
               productId: l.variant.productId,
@@ -146,13 +173,33 @@ export async function placeOrder(input: CheckoutInput, lines: { variantId: strin
     revalidateTag('catalog')
 
     if (data.paymentMethod === 'MERCADOPAGO') {
-      const h = await headers()
-      const origin = h.get('origin') ?? SITE.url
-      const pref = await createPreference(order, origin)
-      await db.payment.updateMany({ where: { orderId: order.id }, data: { preferenceId: pref.id } })
-      return { ok: true, orderId: order.id, redirectUrl: pref.initPoint }
+      try {
+        const pref = await createPreference(order)
+        await db.payment.updateMany({ where: { orderId: order.id }, data: { preferenceId: pref.id } })
+        return { ok: true, orderId: order.id, redirectUrl: pref.initPoint }
+      } catch (mpErr) {
+        // Si Mercado Pago falla al crear la preferencia, liberamos stock y cupón para no dejar pedidos huérfanos
+        console.error('createPreference failed, rolling back order', order.id, mpErr)
+        await db.$transaction(async (tx) => {
+          const cancelled = await tx.order.updateMany({ where: { id: order.id, status: 'PENDING' }, data: { status: 'CANCELLED', expiresAt: null } })
+          if (cancelled.count === 1) {
+            for (const it of order.items) {
+              await tx.productVariant.update({ where: { id: it.variantId }, data: { stock: { increment: it.quantity } } })
+            }
+            if (order.couponCode) {
+              await tx.coupon.updateMany({ where: { code: order.couponCode, usedCount: { gt: 0 } }, data: { usedCount: { decrement: 1 } } })
+            }
+            await tx.payment.updateMany({ where: { orderId: order.id }, data: { status: 'CANCELLED' } })
+          }
+        })
+        revalidateTag('catalog')
+        return { ok: false, error: 'Mercado Pago no respondió en este momento. Probá de nuevo o elegí transferencia.' }
+      }
     }
-    return { ok: true, orderId: order.id, redirectUrl: `/checkout/resultado?pedido=${order.id}` }
+
+    // Transferencia o efectivo: enviamos confirmación por e-mail
+    void sendOrderCreatedEmails(order)
+    return { ok: true, orderId: order.id, redirectUrl: orderResultPath(order.id) }
   } catch (e) {
     console.error('placeOrder', e)
     return { ok: false, error: friendlyError(e, 'No pudimos crear el pedido. Probá de nuevo en unos minutos.') }

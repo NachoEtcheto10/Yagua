@@ -4,7 +4,11 @@ import { CatalogListing } from '@/features/catalog/components/CatalogListing'
 import type { SearchParams } from '@/features/catalog/params'
 import { COMMERCE } from '@/lib/site'
 
-export const metadata: Metadata = { title: 'Ofertas', description: 'Productos deportivos en oferta en Yaguá.' }
+export const metadata: Metadata = {
+  title: 'Ofertas',
+  description: 'Productos deportivos en oferta en Yaguá.',
+  alternates: { canonical: '/ofertas' },
+}
 
 export default async function OffersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (

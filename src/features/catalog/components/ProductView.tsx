@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Check, CreditCard, Landmark, RotateCcw, ShieldCheck, ShoppingBag, Store } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Price } from '@/components/ui/Price'
+import { trackAddToCart } from '@/components/analytics/TrackEvents'
 import { getLenis } from '@/components/ui/SmoothScroll'
 import { useCart } from '@/features/cart/store'
 import { effectivePrice, installmentAmount, transferDiscount } from '@/features/checkout/pricing'
@@ -113,6 +114,7 @@ export function ProductView({ product }: { product: ProductViewData }) {
       },
       qty,
     )
+    trackAddToCart({ id: product.id, name: product.name, price, quantity: qty })
     setAdded(true)
     setTimeout(() => setAdded(false), 1800)
   }

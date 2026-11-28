@@ -6,7 +6,11 @@ import { InstagramIcon } from '@/components/ui/SocialIcons'
 import { Players, SponsorsAndAssociations } from '@/features/home/CommunityBlocks'
 import { getCommunity } from '@/features/home/queries'
 
-export const metadata: Metadata = { title: 'Comunidad', description: 'Embajadores, jugadores, sponsors y asociaciones de Yaguá.' }
+export const metadata: Metadata = {
+  title: 'Comunidad',
+  description: 'Embajadores, jugadores, sponsors y asociaciones de Yaguá.',
+  alternates: { canonical: '/comunidad' },
+}
 
 export default async function CommunityPage() {
   const { ambassadors, players, sponsors, associations } = await getCommunity()

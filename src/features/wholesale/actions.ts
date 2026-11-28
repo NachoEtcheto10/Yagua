@@ -5,11 +5,12 @@ import { revalidatePath, revalidateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { auth, signIn } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { sendOrderCreatedEmails, sendWholesaleRequestAdminEmail } from '@/lib/email'
 import { friendlyError } from '@/lib/errors'
+import { checkRateLimit } from '@/lib/rate-limit'
 import { wholesaleOrderSchema, wholesaleRegisterSchema } from './schema'
 import { getWholesaleAccess, getWholesaleSettings, wholesalePrice } from './settings'
 
-/** values: lo que escribió la persona, para no perderlo si hay un error (React vacía el formulario al enviarlo) */
 export type WholesaleFormState = { error?: string; fieldErrors?: Record<string, string>; values?: Record<string, string> } | undefined
 
 const companyFields = wholesaleRegisterSchema.pick({
@@ -32,11 +33,10 @@ function toAccount(d: ReturnType<typeof companyFields.parse>) {
 
 const fieldErrors = (issues: { path: PropertyKey[]; message: string }[]) => Object.fromEntries(issues.map((i) => [String(i.path[0]), i.message]))
 
-/**
- * Solicitud de cuenta mayorista. Si la persona ya tiene sesión, solo carga los datos de la empresa;
- * si no, se crea la cuenta y la solicitud juntas. Queda PENDIENTE hasta que la aprueban en el panel.
- */
 export async function requestWholesaleAction(_: WholesaleFormState, form: FormData): Promise<WholesaleFormState> {
+  const rl = await checkRateLimit('wholesale-register', { limit: 5, windowSec: 900 })
+  if (!rl.ok) return { error: 'Demasiados envíos seguidos. Esperá unos minutos y probá de nuevo.' }
+
   const raw = Object.fromEntries(form)
   const values = Object.fromEntries(Object.entries(raw).filter(([k, v]) => k !== 'password' && typeof v === 'string')) as Record<string, string>
   const session = await auth()
@@ -45,7 +45,11 @@ export async function requestWholesaleAction(_: WholesaleFormState, form: FormDa
     const parsed = companyFields.safeParse(raw)
     if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values }
     const exists = await db.wholesaleAccount.findUnique({ where: { userId: session.user.id } })
-    if (!exists) await db.wholesaleAccount.create({ data: { userId: session.user.id, ...toAccount(parsed.data) } })
+    if (!exists) {
+      const account = toAccount(parsed.data)
+      await db.wholesaleAccount.create({ data: { userId: session.user.id, ...account } })
+      void sendWholesaleRequestAdminEmail({ ...account, email: session.user.email ?? '' })
+    }
     revalidatePath('/admin', 'layout')
     redirect('/mayoristas/catalogo')
   }
@@ -56,9 +60,11 @@ export async function requestWholesaleAction(_: WholesaleFormState, form: FormDa
   if (await db.user.findUnique({ where: { email } })) {
     return { fieldErrors: { email: 'Ya hay una cuenta con ese e-mail. Ingresá en la pestaña "Empresas" y completá la solicitud.' }, values }
   }
+  const account = toAccount(parsed.data)
   await db.user.create({
-    data: { name, email, passwordHash: await bcrypt.hash(password, 10), wholesale: { create: toAccount(parsed.data) } },
+    data: { name, email, passwordHash: await bcrypt.hash(password, 10), wholesale: { create: account } },
   })
+  void sendWholesaleRequestAdminEmail({ ...account, email })
   revalidatePath('/admin', 'layout')
   try {
     await signIn('credentials', { email, password, redirectTo: '/mayoristas/catalogo' })
@@ -70,8 +76,10 @@ export async function requestWholesaleAction(_: WholesaleFormState, form: FormDa
 
 export type WholesaleOrderResult = { ok: true; orderId: string; number: number } | { ok: false; error: string }
 
-/** Pedido mayorista: solo empresas aprobadas. Precios y compra mínima se recalculan en el servidor. */
 export async function placeWholesaleOrder(input: unknown): Promise<WholesaleOrderResult> {
+  const rl = await checkRateLimit('wholesale-order', { limit: 10, windowSec: 900 })
+  if (!rl.ok) return { ok: false, error: 'Hiciste demasiados pedidos seguidos. Esperá unos minutos.' }
+
   const access = await getWholesaleAccess()
   if (access.state !== 'APPROVED') return { ok: false, error: 'Tu cuenta mayorista todavía no está aprobada.' }
   const parsed = wholesaleOrderSchema.safeParse(input)
@@ -108,6 +116,9 @@ export async function placeWholesaleOrder(input: unknown): Promise<WholesaleOrde
           customerName: a.companyName,
           phone: a.phone,
           dni: a.cuit,
+          invoiceType: 'A',
+          invoiceCuit: a.cuit,
+          invoiceBusinessName: a.companyName,
           shippingMethod: delivery,
           paymentMethod: 'BANK_TRANSFER',
           subtotal,
@@ -121,11 +132,12 @@ export async function placeWholesaleOrder(input: unknown): Promise<WholesaleOrde
           },
           payments: { create: { method: 'BANK_TRANSFER', amount: subtotal } },
         },
-        select: { id: true, number: true },
+        include: { items: true },
       })
     })
     revalidateTag('catalog')
     revalidatePath('/admin', 'layout')
+    void sendOrderCreatedEmails(order)
     return { ok: true, orderId: order.id, number: order.number }
   } catch (e) {
     return { ok: false, error: friendlyError(e, 'No pudimos crear el pedido. Probá de nuevo en unos minutos.') }
