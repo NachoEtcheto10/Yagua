@@ -6,7 +6,9 @@ import { sendOrderStatusEmail } from '@/lib/email'
 export const dynamic = 'force-dynamic'
 
 /**
- * Cron horario (vercel.json): cancela pedidos PENDING vencidos (expiresAt <= ahora)
+ * Cron diario, 06:00 de Argentina (vercel.json: "0 9 * * *" en UTC). El plan Hobby de Vercel sólo
+ * permite crons diarios; con el plan Pro se puede volver a horario ("0 * * * *").
+ * Cancela pedidos PENDING vencidos (expiresAt <= ahora)
  * y devuelve automáticamente el stock reservado y el uso del cupón.
  * Requiere header `Authorization: Bearer <CRON_SECRET>` en producción.
  */
