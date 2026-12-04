@@ -9,18 +9,64 @@ const HELP_SLUGS = ['envios', 'cambios', 'guia-de-talles', 'medios-de-pago', 'te
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [sports, products] = await Promise.all([
-    db.sport.findMany({ where: { active: true }, include: { categories: true } }),
-    db.product.findMany({ where: { active: true }, select: { slug: true, updatedAt: true, sport: { select: { slug: true } }, category: { select: { slug: true } } } }),
+    db.sport.findMany({
+      where: { active: true },
+      orderBy: { sortOrder: 'asc' },
+      include: {
+        categories: {
+          orderBy: { sortOrder: 'asc' },
+          include: { _count: { select: { products: { where: { active: true } } } } },
+        },
+      },
+    }),
+    db.product.findMany({
+      where: { active: true },
+      orderBy: { updatedAt: 'desc' },
+      select: {
+        slug: true,
+        updatedAt: true,
+        sport: { select: { slug: true } },
+        category: { select: { slug: true } },
+        images: { orderBy: { sortOrder: 'asc' }, take: 3, select: { url: true } },
+      },
+    }),
   ])
+
   const url = (path: string) => new URL(path, SITE.url).toString()
+  const now = new Date()
+  const latestUpdate = products[0]?.updatedAt ?? now
+
   return [
-    { url: url('/'), changeFrequency: 'daily', priority: 1 },
-    ...['/ofertas', '/personalizados', '/comunidad', '/mayoristas'].map((p) => ({ url: url(p), changeFrequency: 'weekly' as const, priority: 0.8 })),
-    ...HELP_SLUGS.map((slug) => ({ url: url(`/ayuda/${slug}`), changeFrequency: 'monthly' as const, priority: 0.5 })),
+    { url: url('/'), lastModified: latestUpdate, changeFrequency: 'daily', priority: 1 },
+    ...['/ofertas', '/personalizados', '/comunidad', '/mayoristas'].map((p) => ({
+      url: url(p),
+      lastModified: latestUpdate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.85,
+    })),
     ...sports.flatMap((s) => [
-      { url: url(`/${s.slug}`), changeFrequency: 'daily' as const, priority: 0.85 },
-      ...s.categories.map((c) => ({ url: url(`/${s.slug}/${c.slug}`), changeFrequency: 'daily' as const, priority: 0.75 })),
+      { url: url(`/${s.slug}`), lastModified: latestUpdate, changeFrequency: 'daily' as const, priority: 0.9 },
+      ...s.categories
+        .filter((c) => c._count.products > 0)
+        .map((c) => ({
+          url: url(`/${s.slug}/${c.slug}`),
+          lastModified: latestUpdate,
+          changeFrequency: 'daily' as const,
+          priority: 0.8,
+        })),
     ]),
-    ...products.map((p) => ({ url: url(`/${p.sport.slug}/${p.category.slug}/${p.slug}`), lastModified: p.updatedAt, changeFrequency: 'weekly' as const, priority: 0.7 })),
+    ...products.map((p) => ({
+      url: url(`/${p.sport.slug}/${p.category.slug}/${p.slug}`),
+      lastModified: p.updatedAt,
+      changeFrequency: 'weekly' as const,
+      priority: 0.75,
+      ...(p.images.length > 0 ? { images: p.images.map((img) => url(img.url)) } : {}),
+    })),
+    ...HELP_SLUGS.map((slug) => ({
+      url: url(`/ayuda/${slug}`),
+      lastModified: now,
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    })),
   ]
 }

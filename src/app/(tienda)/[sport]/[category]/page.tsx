@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!sport || !category) return {}
   return {
     title: `${category.name} de ${sport.name}`,
-    description: `${category.name} de ${sport.name} en Yaguá. ${sport.description ?? ''}`,
+    description: `${category.name} de ${sport.name} en Yaguá Sport (ropa deportiva en Concepción del Uruguay, CdelU). ${sport.description ?? ''} Envíos a todo el país.`.trim(),
     alternates: { canonical: `/${sport.slug}/${category.slug}` },
   }
 }

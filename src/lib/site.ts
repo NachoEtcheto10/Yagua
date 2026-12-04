@@ -11,7 +11,7 @@ export const SITE = {
   name: 'Yaguá',
   url: process.env.NEXT_PUBLIC_SITE_URL || vercelUrl || 'http://localhost:3000',
   description:
-    'Indumentaria y equipamiento deportivo de Concepción del Uruguay: running, hockey, pádel, trekking, niños y King Fishing.',
+    'Yaguá Sport: ropa e indumentaria deportiva en Concepción del Uruguay (CdelU), Entre Ríos. Running, pádel, hockey, trekking, niños, King Fishing y personalizados con envíos a todo el país.',
   city: 'Concepción del Uruguay (3260), Entre Ríos',
   address: '9 de Julio 865',
   mapsQuery: '9 de Julio 865, Concepción del Uruguay, Entre Ríos',

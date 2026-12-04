@@ -22,6 +22,7 @@ export function siteGraphJsonLd() {
         '@type': 'Organization',
         '@id': `${base}/#organization`,
         name: SITE.name,
+        alternateName: ['Yaguá Sport', 'Yaguá CdelU', 'Yaguá Deportivo', 'Yaguá Ropa', 'Yaguá Deportes'],
         legalName: SITE.legalName,
         url: base,
         logo: absoluteUrl('/brand/yagua-logo.svg'),
@@ -38,7 +39,8 @@ export function siteGraphJsonLd() {
       {
         '@type': 'SportingGoodsStore',
         '@id': `${base}/#store`,
-        name: SITE.name,
+        name: 'Yaguá Sport',
+        alternateName: ['Yaguá', 'Yaguá CdelU', 'Yaguá Deportivo', 'Yaguá Ropa', 'Ropa deportiva CdelU'],
         description: SITE.description,
         url: base,
         image: absoluteUrl('/opengraph-image'),
@@ -86,7 +88,8 @@ export function siteGraphJsonLd() {
         '@type': 'WebSite',
         '@id': `${base}/#website`,
         url: base,
-        name: SITE.name,
+        name: 'Yaguá Sport',
+        alternateName: ['Yaguá', 'Yaguá CdelU', 'Yaguá Deportivo'],
         inLanguage: 'es-AR',
         publisher: { '@id': `${base}/#organization` },
         potentialAction: {

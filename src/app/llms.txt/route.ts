@@ -24,11 +24,12 @@ export async function GET() {
     })
     .join('\n')
 
-  const md = `# ${SITE.name}
+  const md = `# ${SITE.name} (Yaguá Sport — Ropa Deportiva CdelU)
 
 > ${SITE.description}
 
-## Sobre Yaguá
+## Sobre Yaguá Sport
+- **También conocido como:** Yaguá, Yaguá Sport, Yaguá CdelU, Yaguá Deportivo, Yaguá Ropa (tienda de ropa deportiva en Concepción del Uruguay).
 - **Ubicación:** ${SITE.address}, ${SITE.city}, Argentina.
 - **Horarios:** ${SITE.hours}.
 - **WhatsApp:** ${SITE.whatsappDisplay} (https://wa.me/${SITE.whatsapp})

@@ -15,8 +15,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const sport = await getSport((await params).sport)
   if (!sport) return {}
   return {
-    title: sport.name,
-    description: sport.description ?? undefined,
+    title: `${sport.name} — Ropa y equipamiento deportivo`,
+    description: `${sport.description ? `${sport.description} ` : ''}Comprá ${sport.name.toLowerCase()} en Yaguá Sport (Concepción del Uruguay, CdelU) con envíos a todo el país.`,
     alternates: { canonical: `/${sport.slug}` },
     openGraph: { images: [sport.heroImage] },
   }
