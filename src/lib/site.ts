@@ -4,8 +4,10 @@
 // En Vercel, si no se define NEXT_PUBLIC_SITE_URL, se usa el dominio de producción del proyecto
 const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null
 
-/** Mientras sea demo, la tienda no aparece en Google. Para publicarla: SITE_INDEXABLE=true en Vercel. */
-export const INDEXABLE = process.env.SITE_INDEXABLE === 'true'
+/** Producción (www.yagua.com.ar) se indexa automáticamente salvo que SITE_INDEXABLE=false. Previews quedan bloqueados. */
+export const INDEXABLE =
+  process.env.SITE_INDEXABLE === 'true' ||
+  (process.env.VERCEL_ENV === 'production' && process.env.SITE_INDEXABLE !== 'false')
 
 export const SITE = {
   name: 'Yaguá',

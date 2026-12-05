@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next'
 import { INDEXABLE, SITE } from '@/lib/site'
 
+export const dynamic = 'force-dynamic'
+
 const PRIVATE_PATHS = [
   '/checkout',
   '/cuenta',
