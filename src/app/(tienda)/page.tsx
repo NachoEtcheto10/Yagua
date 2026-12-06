@@ -131,7 +131,7 @@ export default async function HomePage() {
         <Container>
           <div className="grid overflow-hidden bg-brand-mist lg:grid-cols-2">
             <div className="relative min-h-[320px]">
-              <Image src="/real/equipo-apcer.webp" alt="Equipo de APCER con la ropa que le hizo Yaguá" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover object-[50%_30%]" />
+              <Image src="/custom/equipos.webp" alt="Camisetas personalizadas para equipos" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
             </div>
             <Reveal className="flex flex-col justify-center p-8 lg:p-16">
               <p className="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-[0.3em] text-brand-accent">

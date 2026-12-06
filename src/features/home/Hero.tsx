@@ -31,7 +31,7 @@ const SLIDES: Slide[] = [
   { label: 'Pádel & Tenis', href: '/padel', alt: 'Jugador de pádel con ropa Yaguá, esperando la pelota en posición de defensa', src: '/real/padel-gugu.webp', mobile: '/real/padel-gugu.webp', pos: 'md:object-[50%_36%]' },
   { label: 'Trekking', href: '/trekking', alt: 'Persona haciendo trekking entre las piedras de un río de montaña', src: '/real/hero-trekking.webp', mobile: '/real/hero-trekking-m.webp', pos: 'md:object-right' },
   { label: 'Hockey', href: '/hockey', alt: 'Jugadora de hockey llevando la bocha en una cancha de noche', src: '/real/hero-hockey.webp', mobile: '/real/hero-hockey-m.webp', pos: 'md:object-right' },
-  { label: 'Pesca', href: '/king-fishing', alt: 'Pescador con campera Yaguá mostrando una trucha en el río', src: '/real/pesca-trucha.webp', mobile: '/real/pesca-trucha-m.webp', pos: 'md:object-[60%_40%]' },
+  { label: 'Pesca', href: '/king-fishing', alt: 'Pescador con mosca en un arroyo entre las piedras', src: '/real/sport-pesca.webp', mobile: '/real/hero-pesca-m.webp', pos: 'md:object-[75%_40%]' },
   { label: 'Golf', href: '/golf', alt: 'Golfista terminando el swing en la cancha al atardecer', src: '/real/hero-golf.webp', mobile: '/real/hero-golf-m.webp', pos: 'md:object-right' },
 ]
 const SLIDE_MS = 6000
