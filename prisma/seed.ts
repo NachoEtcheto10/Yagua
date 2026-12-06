@@ -32,16 +32,10 @@ const SPORTS = [
     categories: [['palos', 'Palos'], ['bochas', 'Bochas'], ['bucales', 'Bucales'], ['canilleras', 'Canilleras'], ['fundas', 'Fundas y grips']],
   },
   {
-    slug: 'padel', name: 'Pádel', tagline: 'Moda + Rendimiento',
-    description: 'Paletas Yamaha, paleteros, pelotas e indumentaria para dominar el blindex.',
-    heroImage: '/sports/padel.webp', cardImage: '/real/padel-gugu.webp',
-    categories: [['paletas', 'Paletas'], ['paleteros', 'Paleteros'], ['pelotas', 'Pelotas'], ['indumentaria', 'Indumentaria']],
-  },
-  {
-    slug: 'tenis', name: 'Tenis', tagline: 'Juego, set y partido',
-    description: 'Raquetas, pelotitas e indumentaria técnica.',
-    heroImage: '/sports/tenis.webp', cardImage: '/sports/tenis-2.webp',
-    categories: [['raquetas', 'Raquetas'], ['pelotitas', 'Pelotitas'], ['indumentaria', 'Indumentaria']],
+    slug: 'padel', name: 'Pádel & Tenis', tagline: 'Moda + Rendimiento',
+    description: 'Paletas, raquetas, paleteros, pelotas e indumentaria técnica para pádel y tenis.',
+    heroImage: '/sports/padel.webp', cardImage: '/real/padel-paletas-mate.webp',
+    categories: [['paletas', 'Paletas'], ['raquetas', 'Raquetas'], ['paleteros', 'Paleteros'], ['pelotas', 'Pelotas'], ['indumentaria', 'Indumentaria']],
   },
   {
     slug: 'trekking', name: 'Trekking', tagline: 'Abrigo para todo terreno',
@@ -295,23 +289,23 @@ const PRODUCTS: Seed[] = [
     colors: [{ name: 'Amarillo', hex: '#E4F23C', images: [p('pelotas-padel')] }],
   },
 
-  // ── Tenis
+  // ── Tenis (dentro de Pádel & Tenis)
   {
-    slug: 'raqueta-tenis-tour', name: 'Raqueta de Tenis Tour 300', sport: 'tenis', category: 'raquetas',
+    slug: 'raqueta-tenis-tour', name: 'Raqueta de Tenis Tour 300', sport: 'padel', category: 'raquetas',
     price: 159990, tags: ['DESTACADO'], sizes: ['L2', 'L3'], soldCount: 17,
     description: 'Raqueta de 300 g y cabeza de 100 pulgadas cuadradas: el equilibrio justo entre potencia y control.',
     specs: [['Peso', '300 g'], ['Cabeza', '100 in²'], ['Patrón', '16x19'], ['Material', 'Grafito']],
     colors: [{ name: 'Blanco y azul', hex: '#2D6CDF', images: [p('raqueta-tenis'), p('raqueta-tenis-2')] }],
   },
   {
-    slug: 'raqueta-tenis-junior', name: 'Raqueta de Tenis Junior', sport: 'tenis', category: 'raquetas', gender: 'NINOS',
+    slug: 'raqueta-tenis-junior', name: 'Raqueta de Tenis Junior', sport: 'padel', category: 'raquetas', gender: 'NINOS',
     price: 69990, sizes: ['23"', '25"'], soldCount: 12,
     description: 'Raqueta liviana para chicos que están aprendiendo, con grip de tamaño reducido.',
     specs: [['Material', 'Aluminio'], ['Peso', '220-240 g']],
     colors: [{ name: 'Negro', hex: '#1B181C', images: [p('raqueta-tenis-3')] }],
   },
   {
-    slug: 'pelotitas-tenis-tubo', name: 'Pelotitas de Tenis Tubo x3', sport: 'tenis', category: 'pelotitas',
+    slug: 'pelotitas-tenis-tubo', name: 'Pelotitas de Tenis Tubo x3', sport: 'padel', category: 'pelotas',
     price: 10990, sizes: UNICO, soldCount: 88,
     description: 'Tubo de 3 pelotitas para todo tipo de superficie.',
     specs: [['Contenido', '3 pelotitas'], ['Superficie', 'Todo terreno']],
