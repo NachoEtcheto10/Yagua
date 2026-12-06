@@ -20,7 +20,6 @@ const CARD_FOCUS: Record<string, string> = {
   ninos: 'object-[50%_32%]', // la foto tiene un título arriba: se muestra la cara del nene, no el título
   accesorios: 'object-[50%_25%]', // la gorra y la cara
   padel: 'object-[50%_45%]', // Gugú en posición de juego
-  'king-fishing': 'object-[50%_25%]', // pescando en el río
 }
 
 export default async function HomePage() {
@@ -31,7 +30,7 @@ export default async function HomePage() {
     getActiveCampaigns(),
     getCommunity(),
   ])
-  const mainSports = sports // 8 tarjetas (con Pádel & Tenis unidos + King Fishing): grilla de 2+4+2 sin huecos
+  const mainSports = sports.filter((s) => !s.isSubBrand) // 8 tarjetas: grilla de 4×2 completa
 
   return (
     <>

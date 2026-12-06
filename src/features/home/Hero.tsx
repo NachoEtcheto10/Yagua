@@ -26,12 +26,12 @@ type Slide = {
   pos: string
 }
 
-// Orden pedido por el cliente: Pádel & Tenis, Trekking, Hockey, Pesca, Golf
+// Orden pedido por el cliente: Pádel, Trekking, Hockey, Pesca, Golf
 const SLIDES: Slide[] = [
-  { label: 'Pádel & Tenis', href: '/padel', alt: 'Jugadores con indumentaria y paletas Yaguá compartiendo unos mates', src: '/real/hero-padel-yagua.webp', mobile: '/real/hero-padel-yagua.webp', pos: 'object-[50%_22%] md:object-[50%_28%]' },
+  { label: 'Pádel', href: '/padel', alt: 'Jugador de pádel con ropa Yaguá, esperando la pelota en posición de defensa', src: '/real/padel-gugu.webp', mobile: '/real/padel-gugu.webp', pos: 'md:object-[50%_36%]' },
   { label: 'Trekking', href: '/trekking', alt: 'Persona haciendo trekking entre las piedras de un río de montaña', src: '/real/hero-trekking.webp', mobile: '/real/hero-trekking-m.webp', pos: 'md:object-right' },
   { label: 'Hockey', href: '/hockey', alt: 'Jugadora de hockey llevando la bocha en una cancha de noche', src: '/real/hero-hockey.webp', mobile: '/real/hero-hockey-m.webp', pos: 'md:object-right' },
-  { label: 'Pesca', href: '/king-fishing', alt: 'Pescador desde la lancha al atardecer con caña en acción', src: '/real/hero-pesca-atardecer.webp', mobile: '/real/hero-pesca-atardecer-m.webp', pos: 'object-[65%_40%] md:object-[75%_45%]' },
+  { label: 'Pesca', href: '/king-fishing', alt: 'Pescador con campera Yaguá mostrando una trucha en el río', src: '/real/pesca-trucha.webp', mobile: '/real/pesca-trucha-m.webp', pos: 'md:object-[60%_40%]' },
   { label: 'Golf', href: '/golf', alt: 'Golfista terminando el swing en la cancha al atardecer', src: '/real/hero-golf.webp', mobile: '/real/hero-golf-m.webp', pos: 'md:object-right' },
 ]
 const SLIDE_MS = 6000
@@ -208,7 +208,7 @@ export function Hero() {
                     onClick={() => setI(k)}
                     onKeyDown={(e) => onTabKey(e, k)}
                     className={cn(
-                      'flex min-w-0 flex-col justify-end pt-2 text-left font-display text-[10px] font-extrabold uppercase leading-tight tracking-[0.06em] transition-colors sm:shrink-0 sm:px-1 sm:text-sm sm:tracking-[0.2em]',
+                      'min-w-0 pt-2 text-left font-display text-[10px] font-extrabold uppercase tracking-[0.08em] transition-colors sm:shrink-0 sm:px-1 sm:text-sm sm:tracking-[0.2em]',
                       active ? 'text-white' : 'text-white/50 hover:text-white/80',
                     )}
                   >
