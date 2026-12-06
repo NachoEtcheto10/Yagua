@@ -42,6 +42,13 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: storageHost ? [{ protocol: 'https', hostname: storageHost }] : [],
   },
+  async redirects() {
+    return [
+      { source: '/tenis', destination: '/padel', permanent: true },
+      { source: '/tenis/pelotitas', destination: '/padel/pelotas', permanent: true },
+      { source: '/tenis/:path*', destination: '/padel/:path*', permanent: true },
+    ]
+  },
   async headers() {
     return [
       {
