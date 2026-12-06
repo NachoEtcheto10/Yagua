@@ -31,6 +31,10 @@ export type ProductCardData = {
   inStock: boolean
 }
 
+/** Productos que se muestran en listados, carruseles y búsqueda: activos y con al menos una foto
+ *  (un producto sin foto se ve roto; vuelve a aparecer solo cuando se le carga una desde el admin) */
+const LISTED = { active: true, images: { some: {} } } satisfies Prisma.ProductWhereInput
+
 const cardInclude = {
   sport: { select: { slug: true, name: true } },
   category: { select: { slug: true } },
@@ -141,7 +145,7 @@ export type ProductFilters = {
 }
 
 function buildWhere(f: ProductFilters, unaccentIds?: string[] | null): Prisma.ProductWhereInput {
-  const and: Prisma.ProductWhereInput[] = [{ active: true }]
+  const and: Prisma.ProductWhereInput[] = [LISTED]
   if (f.sport) and.push({ sport: { slug: f.sport } })
   if (f.category) and.push({ category: { slug: f.category } })
   if (f.gender) and.push({ gender: { in: [f.gender, 'UNISEX'] } })
@@ -241,18 +245,27 @@ export const getFilterOptions = cached('getFilterOptions', async (scope: { sport
 // ───────────────────────────── Colecciones para la home
 
 export const getNewArrivals = cached('getNewArrivals', async (take: number = 10) => {
-  const rows = await db.product.findMany({ where: { active: true }, orderBy: { createdAt: 'desc' }, include: cardInclude, take })
+  const rows = await db.product.findMany({ where: LISTED, orderBy: { createdAt: 'desc' }, include: cardInclude, take })
   return rows.map(toCard)
 })
 
 export const getBestSellers = cached('getBestSellers', async (take: number = 10) => {
-  const rows = await db.product.findMany({ where: { active: true }, orderBy: { soldCount: 'desc' }, include: cardInclude, take })
+  const rows = await db.product.findMany({ where: LISTED, orderBy: { soldCount: 'desc' }, include: cardInclude, take })
   return rows.map(toCard)
+})
+
+/** Carruseles de la home a partir de una lista fija de productos (los que tienen foto de ambiente):
+ *  los mismos productos, ordenados por fecha de carga (Novedades) y por ventas (Lo más vendido) */
+export const getHomeShowcase = cached('getHomeShowcase', async (slugs: string[], take: number = 10) => {
+  const rows = await db.product.findMany({ where: { ...LISTED, slug: { in: slugs } }, include: cardInclude })
+  const newest = [...rows].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+  const top = [...rows].sort((a, b) => b.soldCount - a.soldCount)
+  return { newArrivals: newest.slice(0, take).map(toCard), bestSellers: top.slice(0, take).map(toCard) }
 })
 
 export const getBySport = cached('getBySport', async (sport: string, take: number = 8) => {
   const rows = await db.product.findMany({
-    where: { active: true, sport: { slug: sport } },
+    where: { ...LISTED, sport: { slug: sport } },
     orderBy: [{ soldCount: 'desc' }],
     include: cardInclude,
     take,
@@ -279,7 +292,7 @@ export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProduct>>>
 
 export const getRelated = cached('getRelated', async (product: { id: string; sportId: string; categoryId: string }, take: number = 8) => {
   const rows = await db.product.findMany({
-    where: { active: true, id: { not: product.id }, sportId: product.sportId },
+    where: { ...LISTED, id: { not: product.id }, sportId: product.sportId },
     orderBy: [{ soldCount: 'desc' }],
     include: cardInclude,
     take: take * 2,
@@ -291,7 +304,7 @@ export const getRelated = cached('getRelated', async (product: { id: string; spo
 export const getCompleteTheLook = cached('getCompleteTheLook', async (product: { id: string; categoryId: string }, take: number = 4) => {
   const rows = await db.product.findMany({
     where: {
-      active: true,
+      ...LISTED,
       id: { not: product.id },
       categoryId: { not: product.categoryId },
       OR: [{ sport: { slug: 'accesorios' } }, { category: { slug: { in: ['indumentaria', 'shorts', 'remeras'] } } }],

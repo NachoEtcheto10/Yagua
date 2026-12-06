@@ -11,6 +11,7 @@ import type { getCommunity } from './queries'
 type Community = Awaited<ReturnType<typeof getCommunity>>
 
 export function Ambassadors({ ambassadors }: { ambassadors: Community['ambassadors'] }) {
+  if (!ambassadors.length) return null
   return (
     <section className="py-16 lg:py-24">
       <Container>
@@ -53,6 +54,7 @@ export function Ambassadors({ ambassadors }: { ambassadors: Community['ambassado
 }
 
 export function Players({ players }: { players: Community['players'] }) {
+  if (!players.length) return null
   return (
     <section className="bg-brand-primary py-16 text-white lg:py-24">
       <Container>

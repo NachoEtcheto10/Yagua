@@ -4,8 +4,9 @@
 // Catálogo: 139 productos reales importados de la tienda Tiendanube de Yaguá (prisma/data/tiendanube.json,
 // ver scripts/tiendanube/) + los de la carpeta de fotos propia + algunos de EJEMPLO con fotos de stock
 // para deportes que la tienda todavía no tiene online (palos de hockey, tenis, golf, pesca).
-// TODO: embajadores, jugadores, sponsors, asociaciones y pedidos son de EJEMPLO.
-import { readFileSync } from 'node:fs'
+// TODO: embajadores, jugadores, sponsors, asociaciones y pedidos son de EJEMPLO (embajadores y jugadores sin foto:
+// no se muestran hasta que se cargue una foto real).
+import { existsSync, readFileSync } from 'node:fs'
 import { config } from 'dotenv'
 import bcrypt from 'bcryptjs'
 import { PrismaPg } from '@prisma/adapter-pg'
@@ -22,37 +23,37 @@ const SPORTS = [
   {
     slug: 'running', name: 'Running', tagline: 'Cada kilómetro cuenta',
     description: 'Remeras, tops, calzas y shorts livianos para correr y entrenar.',
-    heroImage: '/sports/running.webp', cardImage: '/sports/running-2.webp',
+    heroImage: '/real/sport-running.webp', cardImage: '/real/card-running.webp',
     categories: [['remeras', 'Remeras y musculosas'], ['tops', 'Tops'], ['calzas', 'Calzas'], ['shorts', 'Shorts y polleras']],
   },
   {
     slug: 'hockey', name: 'Hockey', tagline: 'Garra en la cancha',
     description: 'Palos, bochas, bucales, canilleras y fundas para jugar en serio.',
-    heroImage: '/sports/hockey.webp', cardImage: '/sports/hockey-2.webp',
+    heroImage: '/real/hero-hockey.webp', cardImage: '/real/hero-hockey.webp',
     categories: [['palos', 'Palos'], ['bochas', 'Bochas'], ['bucales', 'Bucales'], ['canilleras', 'Canilleras'], ['fundas', 'Fundas y grips']],
   },
   {
     slug: 'padel', name: 'Pádel & Tenis', tagline: 'Moda + Rendimiento',
     description: 'Paletas, raquetas, paleteros, pelotas e indumentaria técnica para pádel y tenis.',
-    heroImage: '/sports/padel.webp', cardImage: '/real/padel-paletas-mate.webp',
+    heroImage: '/real/sport-padel.webp', cardImage: '/real/padel-paletas-mate.webp',
     categories: [['paletas', 'Paletas'], ['raquetas', 'Raquetas'], ['paleteros', 'Paleteros'], ['pelotas', 'Pelotas'], ['indumentaria', 'Indumentaria']],
   },
   {
     slug: 'trekking', name: 'Trekking', tagline: 'Abrigo para todo terreno',
     description: 'Camperas, buzos térmicos y pantalones para el frío, el viento y la lluvia.',
-    heroImage: '/sports/trekking.webp', cardImage: '/sports/trekking-2.webp',
+    heroImage: '/real/hero-trekking.webp', cardImage: '/real/card-trekking.webp',
     categories: [['camperas', 'Camperas y chalecos'], ['buzos', 'Buzos y térmicas'], ['pantalones', 'Pantalones'], ['mochilas', 'Mochilas'], ['accesorios', 'Gorros y cuellos']],
   },
   {
     slug: 'golf', name: 'Golf', tagline: 'Precisión y estilo',
     description: 'Chombas con protección UV, gorras, guantes y pelotas para cada hoyo.',
-    heroImage: '/sports/golf.webp', cardImage: '/sports/golf-2.webp',
+    heroImage: '/real/hero-golf.webp', cardImage: '/real/hero-golf.webp',
     categories: [['indumentaria', 'Indumentaria'], ['gorras', 'Gorras'], ['guantes', 'Guantes'], ['pelotas', 'Pelotas']],
   },
   {
     slug: 'king-fishing', name: 'King Fishing', tagline: 'Pesca y aventura',
     description: 'La línea de pesca y aventura: indumentaria técnica NeoDry con protección UV, bolsos estancos y equipos para el río.',
-    heroImage: '/sports/pesca.webp', cardImage: '/real/pesca-dueno.webp', isSubBrand: true,
+    heroImage: '/real/sport-pesca.webp', cardImage: '/real/pesca-dueno.webp', isSubBrand: true,
     categories: [['indumentaria', 'Indumentaria técnica'], ['accesorios', 'Bolsos y accesorios'], ['canas', 'Cañas'], ['reeles', 'Reeles'], ['senuelos', 'Señuelos']],
   },
   {
@@ -64,7 +65,7 @@ const SPORTS = [
   {
     slug: 'accesorios', name: 'Accesorios', tagline: 'Los detalles suman',
     description: 'Gorras, medias, bolsos, todo para la playa, anteojos y botellas.',
-    heroImage: '/products/accesorios-medias-gorra.webp', cardImage: '/real/gorra-beige.webp',
+    heroImage: '/products/accesorios-medias-gorra.webp', cardImage: '/real/card-accesorios.webp',
     categories: [['gorras', 'Gorras'], ['medias', 'Medias'], ['bolsos', 'Bolsos'], ['playa', 'Playa y verano'], ['anteojos', 'Anteojos de sol'], ['botellas', 'Botellas']],
   },
 ] as const
@@ -95,6 +96,8 @@ type Seed = {
 }
 
 const p = (file: string) => `/products/${file}.webp`
+/** Las fotos de stock de los productos de EJEMPLO se sacaron: sólo se cargan las fotos que existen en /public */
+const hasFile = (url: string) => existsSync(`public${url}`)
 
 const PRODUCTS: Seed[] = [
   // ── Indumentaria con fotos reales
@@ -491,23 +494,23 @@ function hash(t: string) {
 
 
 const AMBASSADORS = [
-  { slug: 'sofia-benitez', name: 'Sofía Benítez', sport: 'Pádel', photo: '/community/embajadora-1.webp', instagram: 'https://instagram.com/',
+  { slug: 'sofia-benitez', name: 'Sofía Benítez', sport: 'Pádel', photo: '', instagram: 'https://instagram.com/',
     bio: 'Jugadora de primera categoría del circuito entrerriano. Entrena todos los días con Yaguá.', favorites: ['pollera-padel', 'remera-cuello-v-mujer', 'paleta-padel-yamaha-carbono-fibra-vidrio-ray-zr-profesional'] },
-  { slug: 'lucia-ferreyra', name: 'Lucía Ferreyra', sport: 'Running', photo: '/community/embajadora-2.webp', instagram: 'https://instagram.com/',
+  { slug: 'lucia-ferreyra', name: 'Lucía Ferreyra', sport: 'Running', photo: '', instagram: 'https://instagram.com/',
     bio: 'Maratonista y entrenadora de grupos de running en la costanera.', favorites: ['crop-top-deportivo-luxe', 'calza-larga-deportiva-tiro-alto-luxe', 'botella-termica'] },
-  { slug: 'tomas-acosta', name: 'Tomás Acosta', sport: 'Trail y trekking', photo: '/community/embajador-1.webp', instagram: 'https://instagram.com/',
+  { slug: 'tomas-acosta', name: 'Tomás Acosta', sport: 'Trail y trekking', photo: '', instagram: 'https://instagram.com/',
     bio: 'Corredor de trail y guía de montaña. Probó cada campera en la cordillera.', favorites: ['campera-puffer-tech-1a0om', 'mochila-trekking-30', 'buzo-canguro-explorer-tricapa'] },
-  { slug: 'martin-rios', name: 'Martín Ríos', sport: 'Golf', photo: '/community/embajador-2.webp', instagram: 'https://instagram.com/',
+  { slug: 'martin-rios', name: 'Martín Ríos', sport: 'Golf', photo: '', instagram: 'https://instagram.com/',
     bio: 'Handicap 4 y profe de golf. Elegancia y técnica dentro y fuera del green.', favorites: ['chomba-deportiva-hombre-uv-secado-rapido-130g3', 'guante-golf-cabretta', 'gorra-golf'] },
 ]
 
 const PLAYERS = [
-  { name: 'Camila Ortiz', club: 'Club Atlético Ribera', sport: 'Hockey', photo: '/community/jugador-1.webp' },
-  { name: 'Valentina Gómez', club: 'Pádel Club del Litoral', sport: 'Pádel', photo: '/community/jugador-2.webp' },
-  { name: 'Joaquín Pereyra', club: 'Pádel Club del Litoral', sport: 'Pádel', photo: '/community/jugador-3.webp' },
-  { name: 'Agustina Ruiz', club: 'Tenis Club Costanera', sport: 'Tenis', photo: '/community/jugador-4.webp' },
-  { name: 'Florencia Díaz', club: 'Club Atlético Ribera', sport: 'Hockey', photo: '/community/jugador-5.webp' },
-  { name: 'Lautaro Medina', club: 'Hockey Club Río Uruguay', sport: 'Hockey', photo: '/community/jugador-6.webp' },
+  { name: 'Camila Ortiz', club: 'Club Atlético Ribera', sport: 'Hockey', photo: '' },
+  { name: 'Valentina Gómez', club: 'Pádel Club del Litoral', sport: 'Pádel', photo: '' },
+  { name: 'Joaquín Pereyra', club: 'Pádel Club del Litoral', sport: 'Pádel', photo: '' },
+  { name: 'Agustina Ruiz', club: 'Tenis Club Costanera', sport: 'Tenis', photo: '' },
+  { name: 'Florencia Díaz', club: 'Club Atlético Ribera', sport: 'Hockey', photo: '' },
+  { name: 'Lautaro Medina', club: 'Hockey Club Río Uruguay', sport: 'Hockey', photo: '' },
 ]
 
 const SPONSORS = [
@@ -717,7 +720,7 @@ async function main() {
         brandId: brands[item.brand ?? 'yagua'].id,
         images: {
           create: item.colors.flatMap((c) =>
-            c.images.map((url) => ({ url, alt: `${item.name} ${c.name}`, color: c.name, sortOrder: imageOrder++ })),
+            c.images.filter(hasFile).map((url) => ({ url, alt: `${item.name} ${c.name}`, color: c.name, sortOrder: imageOrder++ })),
           ),
         },
         variants: {
@@ -764,7 +767,7 @@ async function main() {
         sportId: sportIds[item.sport],
         categoryId,
         brandId: brands[item.brand].id,
-        images: { create: item.images.map((img, j) => ({ url: img.file, alt: img.color ? `${item.name} ${img.color}` : item.name, color: img.color, sortOrder: j })) },
+        images: { create: item.images.filter((img) => hasFile(img.file)).map((img, j) => ({ url: img.file, alt: img.color ? `${item.name} ${img.color}` : item.name, color: img.color, sortOrder: j })) },
         variants: {
           create: item.variants.map((v, j) => ({
             sku: `${code}-${COLOR_CODE(v.color)}${j}-${SIZE_CODE(v.size)}`,

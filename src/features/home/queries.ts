@@ -22,11 +22,13 @@ export const getActiveCampaigns = homeCache(
 
 export const getCommunity = homeCache(async () => {
   const [ambassadors, players, sponsors, associations] = await Promise.all([
+    // Sólo los que tienen foto (sin foto no se muestran: la sección se oculta si queda vacía)
     db.ambassador.findMany({
+      where: { photo: { not: '' } },
       orderBy: { sortOrder: 'asc' },
       include: { favorites: { select: { slug: true, name: true, sport: { select: { slug: true } }, category: { select: { slug: true } } } } },
     }),
-    db.player.findMany({ orderBy: { sortOrder: 'asc' } }),
+    db.player.findMany({ where: { photo: { not: '' } }, orderBy: { sortOrder: 'asc' } }),
     db.sponsor.findMany({ orderBy: { sortOrder: 'asc' } }),
     db.association.findMany({ orderBy: { sortOrder: 'asc' } }),
   ])

@@ -32,7 +32,7 @@ export default function CustomPage() {
   return (
     <>
       <section className="relative overflow-hidden bg-brand-primary text-white">
-        <Image src="/custom/festejo.webp" alt="" fill priority sizes="100vw" className="object-cover opacity-50" />
+        <Image src="/real/equipo-apcer.webp" alt="" fill priority sizes="100vw" className="object-cover object-[50%_30%] opacity-50" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-transparent" />
         <Container className="relative py-24 lg:py-36">
           <p className="font-display text-sm font-bold uppercase tracking-[0.3em] text-brand-secondary">Personalizados</p>
@@ -89,11 +89,15 @@ export default function CustomPage() {
 
       <Container className="py-16 lg:py-24">
         <SectionTitle>Trabajos para clubes</SectionTitle>
-        {/* TODO: fotos reales de trabajos hechos */}
+        {/* Trabajos reales hechos por Yaguá */}
         <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {['/custom/equipos.webp', '/custom/festejo.webp', '/community/jugador-5.webp'].map((src) => (
-            <div key={src} className="relative aspect-[4/3] overflow-hidden bg-brand-mist">
-              <Image src={src} alt="Trabajo personalizado para un club" fill sizes="33vw" className="object-cover" />
+          {[
+            ['/real/equipo-parque-sur.webp', 'Camiseta, short y medias de Parque Sur'],
+            ['/real/equipo-parque-sur-blanca.webp', 'Equipo alternativo blanco de Parque Sur'],
+            ['/real/musculosa-proam.webp', 'Musculosa personalizada de PROAM'],
+          ].map(([src, alt]) => (
+            <div key={src} className="relative aspect-[4/5] overflow-hidden bg-brand-mist">
+              <Image src={src} alt={alt} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
             </div>
           ))}
         </div>

@@ -19,7 +19,7 @@ export default async function CommunityPage() {
       <Container className="py-14 lg:py-20">
         <p className="font-display text-sm font-bold uppercase tracking-[0.3em] text-brand-accent">Comunidad</p>
         <h1 className="mt-2 font-display text-6xl font-black uppercase italic leading-[0.85] lg:text-8xl">La manada Yaguá</h1>
-        <SectionTitle className="mt-16">Embajadores</SectionTitle>
+        {ambassadors.length > 0 && <SectionTitle className="mt-16">Embajadores</SectionTitle>}
         <div className="mt-8 space-y-6">
           {ambassadors.map((a) => (
             <article key={a.id} id={a.slug} className="grid scroll-mt-24 gap-6 bg-brand-mist sm:grid-cols-[260px_1fr]">

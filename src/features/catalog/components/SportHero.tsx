@@ -14,6 +14,8 @@ type Props = {
 const FOCUS: Record<string, string> = {
   ninos: 'object-[60%_6%]', // las caras de los chicos están arriba
   accesorios: 'object-[50%_38%]', // que se vean los ojos de las medias y la gorra
+  padel: 'object-[50%_30%]', // las caras y las paletas (foto vertical en una portada ancha)
+  running: 'object-[50%_55%]', // la corredora en la costanera
 }
 
 /** Portada de cada deporte. King Fishing tiene su propia estética (azul río + dorado). */

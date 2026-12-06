@@ -101,6 +101,9 @@ export function Header({ sports, userName }: { sports: NavSport[]; userName: str
           </button>
         )}
 
+        {/* Las dos versiones del logo de la home ocupan el mismo ancho en compu (el logo chico ocupa los ~179px de "YAGUÁ + ojos"): si no, al pasar
+            el mouse por un deporte la barra se pone blanca, el logo cambia de ancho, el menú se corre, el mouse
+            queda sobre otro link (Personalizados) y la barra entra en un loop de abrir/cerrar */}
         {overlay && !solid ? (
           // Sobre la portada: la palabra en blanco y, al lado, los ojos originales (contorno negro, la marca no
           // quiere la versión blanca) con su parpadeo. Es el único lugar del hero donde van los ojos
@@ -109,7 +112,7 @@ export function Header({ sports, userName }: { sports: NavSport[]; userName: str
             <Image src="/brand/yagua-eyes.svg" alt="" width={84} height={24} priority className="h-6 w-auto origin-center animate-blink motion-reduce:animate-none lg:h-7" />
           </Link>
         ) : overlay ? (
-          <Link href="/" className="mr-auto shrink-0 xl:mr-0" aria-label="Yaguá, ir al inicio">
+          <Link href="/" className="mr-auto shrink-0 xl:mr-0 xl:w-[11.2rem]" aria-label="Yaguá, ir al inicio">
             <Image src="/brand/yagua-logo.svg" alt="Yaguá" width={104} height={45} priority className="h-10 w-auto lg:h-11" />
           </Link>
         ) : (

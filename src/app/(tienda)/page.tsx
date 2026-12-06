@@ -5,12 +5,13 @@ import { Carousel } from '@/components/ui/Carousel'
 import { Container, SectionTitle, buttonClass } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
 import { ProductCard } from '@/features/catalog/components/ProductCard'
-import { getBestSellers, getNewArrivals, getSports } from '@/features/catalog/queries'
+import { getHomeShowcase, getSports, type ProductCardData } from '@/features/catalog/queries'
 import { Ambassadors, Players, SponsorsAndAssociations } from '@/features/home/CommunityBlocks'
 import { Hero } from '@/features/home/Hero'
 import { ProductTabs } from '@/features/home/ProductTabs'
 import { CampaignCarousel } from '@/features/home/CampaignCarousel'
 import { Collaborations } from '@/features/home/Collaborations'
+import { HOME_LOOKS } from '@/features/home/looks'
 import { getActiveCampaigns, getCommunity } from '@/features/home/queries'
 
 export const revalidate = 300
@@ -18,19 +19,27 @@ export const revalidate = 300
 // Punto de la foto que tiene que quedar a la vista en las tarjetas de deporte (por defecto, el centro)
 const CARD_FOCUS: Record<string, string> = {
   ninos: 'object-[50%_32%]', // la foto tiene un título arriba: se muestra la cara del nene, no el título
-  accesorios: 'object-[50%_25%]', // la gorra y la cara
   padel: 'object-[50%_40%]', // paletas Yaguá y mate
   'king-fishing': 'object-[50%_25%]', // pescando en el río
+  running: 'object-[50%_40%]', // en la tarjeta ancha (compu) se ve de la cara a las rodillas
+  hockey: 'object-[60%_50%]', // la jugadora con la bocha
 }
 
+/** En la home las tarjetas muestran la foto de ambiente (fondo de color) en vez de la de fondo blanco */
+const withLook = (p: ProductCardData): ProductCardData => ({
+  ...p,
+  images: (HOME_LOOKS[p.slug] ?? []).slice(0, 2).map((url) => ({ url, alt: p.name })),
+})
+
 export default async function HomePage() {
-  const [sports, newArrivals, bestSellers, campaigns, community] = await Promise.all([
+  const [sports, showcase, campaigns, community] = await Promise.all([
     getSports(),
-    getNewArrivals(10),
-    getBestSellers(10),
+    getHomeShowcase(Object.keys(HOME_LOOKS), 10),
     getActiveCampaigns(),
     getCommunity(),
   ])
+  const newArrivals = showcase.newArrivals.map(withLook)
+  const bestSellers = showcase.bestSellers.map(withLook)
   const mainSports = sports // 8 tarjetas (Pádel & Tenis unidos + King Fishing): grilla de 2+4+2 sin huecos
 
   return (
@@ -122,7 +131,7 @@ export default async function HomePage() {
         <Container>
           <div className="grid overflow-hidden bg-brand-mist lg:grid-cols-2">
             <div className="relative min-h-[320px]">
-              <Image src="/custom/equipos.webp" alt="Camisetas personalizadas para equipos" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+              <Image src="/real/equipo-apcer.webp" alt="Equipo de APCER con la ropa que le hizo Yaguá" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover object-[50%_30%]" />
             </div>
             <Reveal className="flex flex-col justify-center p-8 lg:p-16">
               <p className="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-[0.3em] text-brand-accent">
