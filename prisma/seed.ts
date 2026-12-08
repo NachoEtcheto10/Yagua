@@ -23,7 +23,7 @@ const SPORTS = [
   {
     slug: 'running', name: 'Running', tagline: 'Cada kilómetro cuenta',
     description: 'Remeras, tops, calzas y shorts livianos para correr y entrenar.',
-    heroImage: '/real/sport-running.webp', cardImage: '/real/card-running.webp',
+    heroImage: '/real/sport-running.webp', cardImage: '/sports/running-2.webp',
     categories: [['remeras', 'Remeras y musculosas'], ['tops', 'Tops'], ['calzas', 'Calzas'], ['shorts', 'Shorts y polleras']],
   },
   {
@@ -41,19 +41,19 @@ const SPORTS = [
   {
     slug: 'trekking', name: 'Trekking', tagline: 'Abrigo para todo terreno',
     description: 'Camperas, buzos térmicos y pantalones para el frío, el viento y la lluvia.',
-    heroImage: '/real/hero-trekking.webp', cardImage: '/real/card-trekking.webp',
+    heroImage: '/real/hero-trekking.webp', cardImage: '/sports/trekking-2.webp',
     categories: [['camperas', 'Camperas y chalecos'], ['buzos', 'Buzos y térmicas'], ['pantalones', 'Pantalones'], ['mochilas', 'Mochilas'], ['accesorios', 'Gorros y cuellos']],
   },
   {
     slug: 'golf', name: 'Golf', tagline: 'Precisión y estilo',
     description: 'Chombas con protección UV, gorras, guantes y pelotas para cada hoyo.',
-    heroImage: '/real/hero-golf.webp', cardImage: '/real/hero-golf.webp',
+    heroImage: '/real/hero-golf.webp', cardImage: '/real/card-golf.webp',
     categories: [['indumentaria', 'Indumentaria'], ['gorras', 'Gorras'], ['guantes', 'Guantes'], ['pelotas', 'Pelotas']],
   },
   {
     slug: 'king-fishing', name: 'King Fishing', tagline: 'Pesca y aventura',
     description: 'La línea de pesca y aventura: indumentaria técnica NeoDry con protección UV, bolsos estancos y equipos para el río.',
-    heroImage: '/real/sport-pesca.webp', cardImage: '/real/pesca-dueno.webp', isSubBrand: true,
+    heroImage: '/real/sport-pesca.webp', cardImage: '/real/card-pesca.webp', isSubBrand: true, // el dueño no quiere salir en las fotos
     categories: [['indumentaria', 'Indumentaria técnica'], ['accesorios', 'Bolsos y accesorios'], ['canas', 'Cañas'], ['reeles', 'Reeles'], ['senuelos', 'Señuelos']],
   },
   {

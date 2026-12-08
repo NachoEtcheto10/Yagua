@@ -20,8 +20,6 @@ export const revalidate = 300
 const CARD_FOCUS: Record<string, string> = {
   ninos: 'object-[50%_32%]', // la foto tiene un título arriba: se muestra la cara del nene, no el título
   padel: 'object-[50%_40%]', // paletas Yaguá y mate
-  'king-fishing': 'object-[50%_25%]', // pescando en el río
-  running: 'object-[50%_40%]', // en la tarjeta ancha (compu) se ve de la cara a las rodillas
   hockey: 'object-[60%_50%]', // la jugadora con la bocha
 }
 
