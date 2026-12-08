@@ -23,7 +23,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(db) as Adapter,
   // JWT: necesario para el login con email y contraseña
   session: { strategy: 'jwt', maxAge: 14 * 24 * 60 * 60 },
-  pages: { signIn: '/ingresar' },
+  // Los errores (por ej. Google con un e-mail que ya tiene contraseña) vuelven al login con ?error=...
+  pages: { signIn: '/ingresar', error: '/ingresar' },
   trustHost: true,
   providers: [
     Credentials({
