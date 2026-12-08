@@ -1,0 +1,11 @@
+# Netlify: Next.js se publica con el runtime oficial de Netlify (se detecta solo, sin plugin a mano).
+# Variables de entorno: en Netlify → Site configuration → Environment variables (las mismas que en Vercel).
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"

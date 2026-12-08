@@ -7,7 +7,7 @@ import { PrismaClient } from '@/generated/prisma/client'
 /**
  * Cliente de base de datos (Neon Postgres, conexión con pooler).
  * En Vercel (Fluid compute) attachDatabasePool cierra las conexiones ociosas
- * antes de que la función se suspenda. Ver skill neon-postgres.
+ * antes de que la función se suspenda; en otros hosts (Netlify) no hace nada. Ver skill neon-postgres.
  */
 /**
  * pg avisa que "sslmode=require" va a cambiar de significado en su próxima versión.

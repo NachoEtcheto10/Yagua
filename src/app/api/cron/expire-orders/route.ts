@@ -6,8 +6,8 @@ import { sendOrderStatusEmail } from '@/lib/email'
 export const dynamic = 'force-dynamic'
 
 /**
- * Cron diario, 06:00 de Argentina (vercel.json: "0 9 * * *" en UTC). El plan Hobby de Vercel sólo
- * permite crons diarios; con el plan Pro se puede volver a horario ("0 * * * *").
+ * Lo llama una tarea programada: en Netlify cada hora (netlify/functions/expire-orders.mts);
+ * en Vercel, el cron diario de vercel.json (el plan Hobby sólo permite crons diarios).
  * Cancela pedidos PENDING vencidos (expiresAt <= ahora)
  * y devuelve automáticamente el stock reservado y el uso del cupón.
  * Requiere header `Authorization: Bearer <CRON_SECRET>` en producción.
