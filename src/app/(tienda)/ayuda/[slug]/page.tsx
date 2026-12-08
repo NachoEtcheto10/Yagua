@@ -19,7 +19,7 @@ const PAGES: Record<string, { title: string; body: string[] }> = {
     body: [
       'Tenés 30 días desde que recibís tu compra para cambiar talle o color. La prenda tiene que estar sin uso y con su etiqueta.',
       'Los cambios se pueden hacer en el local o por envío (el primer cambio por envío es sin cargo).',
-      'Para devoluciones por arrepentimiento, usá el botón de arrepentimiento al pie de la página.',
+      `Para devoluciones por arrepentimiento, escribinos por WhatsApp al ${SITE.whatsappDisplay} dentro de los 10 días corridos desde que recibiste tu compra.`,
     ],
   },
   'guia-de-talles': {
@@ -41,7 +41,7 @@ const PAGES: Record<string, { title: string; body: string[] }> = {
       'Los precios están expresados en pesos argentinos, con IVA incluido, y pueden cambiar sin aviso previo. El precio que vale es el que figura al confirmar el pedido.',
       'Los pedidos quedan sujetos a disponibilidad de stock y a la acreditación del pago. Si un producto se agota después de la compra, te avisamos y te devolvemos el dinero o te ofrecemos un cambio.',
       'Las fotos son ilustrativas: los colores pueden variar levemente según la pantalla.',
-      'Podés arrepentirte de la compra dentro de los 10 días corridos desde que recibís el producto, sin dar motivos (Ley 24.240 de Defensa del Consumidor). Usá el botón de arrepentimiento al pie de la página.',
+      'Podés arrepentirte de la compra dentro de los 10 días corridos desde que recibís el producto, sin dar motivos (Ley 24.240 de Defensa del Consumidor).',
       `Ante cualquier consulta, escribinos por WhatsApp al ${SITE.whatsappDisplay} o acercate al local.`,
     ],
   },

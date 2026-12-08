@@ -99,16 +99,15 @@ export function Footer({ sports }: { sports: NavSport[] }) {
         <div className="relative border-t border-brand-line">
           <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-6 text-xs text-brand-muted sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-10">
             <p>
-              © {new Date().getFullYear()} {SITE.legalName}{SITE.cuit && ` · CUIT ${SITE.cuit}`} · Todos los precios incluyen IVA.
+              © {new Date().getFullYear()} {SITE.legalName}{SITE.cuit && ` · CUIT ${SITE.cuit}`} · Todos los precios incluyen IVA. · Desarrollado por <strong className="font-semibold text-brand-ink/80">Sodalis</strong>
             </p>
             <div className="flex flex-wrap items-center gap-4">
+              <Link href="/ayuda/terminos" className="underline hover:text-brand-accent">
+                Términos y condiciones
+              </Link>
               <a href="https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario" target="_blank" rel="noopener" className="underline hover:text-brand-accent">
                 Defensa de las y los Consumidores
               </a>
-              {/* Obligatorio (Res. 424/2020): botón de arrepentimiento visible */}
-              <Link href="/arrepentimiento" className="border border-brand-ink px-3 py-1.5 font-semibold uppercase tracking-wide text-brand-ink transition hover:bg-brand-ink hover:text-white">
-                Botón de arrepentimiento
-              </Link>
             </div>
           </div>
         </div>

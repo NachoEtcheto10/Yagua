@@ -330,7 +330,7 @@ export function ProductView({ product }: { product: ProductViewData }) {
               <div className="space-y-2">
                 <p>Envíos a todo el país. Gratis en compras desde {formatPrice(COMMERCE.freeShippingFrom)}. En Concepción del Uruguay te lo llevamos en el día.</p>
                 <p>Podés retirar sin cargo en nuestro local. Tenés 30 días para cambiar talle o color, con la prenda sin uso y con etiqueta.</p>
-                <p>Si te arrepentís de la compra, tenés 10 días corridos desde que la recibís para devolverla (botón de arrepentimiento al pie de la página).</p>
+                <p>Si te arrepentís de la compra, tenés 10 días corridos desde que la recibís para devolverla escribiéndonos por WhatsApp.</p>
               </div>
             )}
           </div>
