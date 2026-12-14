@@ -108,6 +108,10 @@ export function Footer({ sports }: { sports: NavSport[] }) {
               <a href="https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario" target="_blank" rel="noopener" className="underline hover:text-brand-accent">
                 Defensa de las y los Consumidores
               </a>
+              {/* Obligatorio (Disp. 954/2025): botón de arrepentimiento a simple vista. No quitar. */}
+              <Link href="/arrepentimiento" className="border border-brand-ink px-3 py-1.5 font-semibold uppercase tracking-wide text-brand-ink transition hover:bg-brand-ink hover:text-white">
+                Botón de arrepentimiento
+              </Link>
             </div>
           </div>
         </div>
